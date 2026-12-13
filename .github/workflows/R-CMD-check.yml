@@ -99,6 +99,53 @@ jobs:
           Rscript -e 'library(audio.cohere); print(cohere_backend()); stopifnot(cohere_backend()$blas == "Accelerate")'
           Rscript -e 'library(tinytest); r <- run_test_file(system.file(package = "audio.cohere", "tinytest", "test_predict.R"), at_home = TRUE); print(r); stopifnot(all(as.logical(r)))'
 
+  Metal:
+    ## Apple Silicon: the Metal backend of cohere-asr on the GPU, compared with the CPU (Accelerate) on the same runner
+    runs-on: macos-latest
+    name: macos-latest arm64 (Metal versus Accelerate, Nano model)
+    env:
+      TRANSCRIBE_MODEL_DIR: ${{ github.workspace }}/../models
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache the Cohere Transcribe 2 Nano model
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../models
+          key: cohere-transcribe-2.0-nano-5c711e69
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::tinytest
+          needs: check
+
+      - name: Download a recording of 5 minutes
+        run: curl -sL -o ../example.wav https://github.com/jwijffels/example/raw/main/example.wav
+
+      - name: Install the package with the CPU backend (Accelerate) and measure its speed
+        run: |
+          mkdir -p ../lib-cpu ../lib-metal
+          R CMD INSTALL -l ../lib-cpu .
+          R_LIBS=../lib-cpu Rscript tools/benchmark.R CPU 3 nano ../example.wav
+
+      - name: Install the package with the Metal backend
+        run: COHERE_METAL=1 R CMD INSTALL -l ../lib-metal .
+
+      - name: Check the Metal backend is used and run the unit tests of the Nano model with Metal
+        run: |
+          R_LIBS=../lib-metal Rscript -e 'library(audio.cohere); print(cohere_backend()); stopifnot(cohere_backend()$backend == "Metal")'
+          R_LIBS=../lib-metal Rscript -e 'library(tinytest); r <- run_test_file(system.file(package = "audio.cohere", "tinytest", "test_predict.R"), at_home = TRUE); print(r); stopifnot(all(as.logical(r)))'
+
+      - name: Measure the speed of Metal versus the CPU
+        run: |
+          R_LIBS=../lib-metal Rscript tools/benchmark.R Metal 3 nano ../example.wav
+          Rscript -e 'x <- rbind(readRDS("benchmark-CPU.rds"), readRDS("benchmark-Metal.rds")); x <- reshape(x[, c("build", "audio", "audio_seconds", "seconds")], idvar = c("audio", "audio_seconds"), timevar = "build", direction = "wide"); x$speedup <- round(x$seconds.CPU / x$seconds.Metal, 2); print(x); md <- c("| audio | seconds of audio | CPU (Accelerate, 3 threads) | Metal | speedup |", "|---|---:|---:|---:|---:|", sprintf("| %s | %.1f | %.2f | %.2f | %.2fx |", x$audio, x$audio_seconds, x$seconds.CPU, x$seconds.Metal, x$speedup)); cat(md, sep = "\n", file = Sys.getenv("GITHUB_STEP_SUMMARY"), append = TRUE)'
+
   CUDA:
     ## GitHub runners have no NVIDIA GPU: this checks that the CUDA backend compiles, links and loads
     ## with nvcc, cudart and cuBLAS of the CUDA 12.8 toolkit from the NVIDIA apt repository

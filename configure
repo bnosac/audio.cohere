@@ -19,6 +19,8 @@
 ##  - CUDA_HOME                                : the folder of the CUDA toolkit, defaults to the folder of nvcc on the PATH or /usr/local/cuda
 ##  - COHERE_CUDA_ARCH                         : the GPU architecture passed to nvcc -arch, defaults to 'native' if nvidia-smi
 ##                                               finds a GPU, otherwise 'all-major'. E.g. COHERE_CUDA_ARCH=sm_89
+##  - COHERE_METAL=1                           : use the Metal backend of cohere-asr (src/cohere-asr/metal.m) on the GPU of a Mac instead of the CPU,
+##                                               macOS only, the shaders are compiled when the model is loaded (no Xcode shader tools needed)
 ###############################################################################################
 : ${R_HOME=`R RHOME`}
 if test -z "${R_HOME}"; then
@@ -136,6 +138,43 @@ if cohere_is_on "${COHERE_CUDA}"; then
   BLAS_OBJECTS=""
 fi
 
+###############################################################################################
+## Metal backend (opt-in): compile src/cohere-asr/metal.m instead of src/cohere-asr/cpu.c
+## metal.m embeds the shader source as src/cohere-asr/build/shaders.h (the bytes of ops.h, gpu_kernels.h and shaders.metal),
+## as the Makefile of cohere-asr makes it with: cat ops.h gpu_kernels.h shaders.metal | xxd -i > build/shaders.h
+###############################################################################################
+METAL=""
+METAL_OBJCFLAGS=""
+METAL_LIBS=""
+if cohere_is_on "${COHERE_METAL}"; then
+  if test "${COHERE_OS}" != "Darwin"; then
+    echo "------------------------- ANTICONF ERROR ---------------------------"
+    echo "COHERE_METAL is only supported on macOS."
+    echo "--------------------------------------------------------------------"
+    exit 1
+  fi
+  if test -n "${NVCC}"; then
+    echo "------------------------- ANTICONF ERROR ---------------------------"
+    echo "Set either COHERE_CUDA or COHERE_METAL, not both."
+    echo "--------------------------------------------------------------------"
+    exit 1
+  fi
+  mkdir -p src/cohere-asr/build
+  "${R_HOME}/bin/Rscript" --vanilla -e 'f <- commandArgs(TRUE); x <- unlist(lapply(f[1:3], function(p) readBin(p, "raw", file.size(p)))); h <- sprintf("0x%s", as.character(x)); writeLines(paste(tapply(h, (seq_along(h) - 1) %/% 12, paste, collapse = ", "), collapse = ",\n"), f[4])' \
+    src/cohere-asr/ops.h src/cohere-asr/gpu_kernels.h src/cohere-asr/shaders.metal src/cohere-asr/build/shaders.h
+  if test ! -s src/cohere-asr/build/shaders.h; then
+    echo "------------------------- ANTICONF ERROR ---------------------------"
+    echo "Could not write src/cohere-asr/build/shaders.h"
+    echo "--------------------------------------------------------------------"
+    exit 1
+  fi
+  METAL="yes"
+  METAL_OBJCFLAGS="-fobjc-arc -D_DARWIN_C_SOURCE -include ./r-cran-compatibility/r-cran-compatibility.h"
+  METAL_LIBS="-framework Foundation -framework Metal"
+  BLAS_FOUND="none, Metal backend"
+  BLAS_OBJECTS=""
+fi
+
 ## Your own CBLAS
 if test -n "${COHERE_BLAS_LIBS}"; then
   if cohere_blas_works "${COHERE_BLAS_CFLAGS}" "${COHERE_BLAS_LIBS}"; then
@@ -219,6 +258,9 @@ cohere_use_fallback () {
 if test -n "${NVCC}"; then
   BACKEND_OBJECTS="cohere-asr/gpu.o"
   BACKEND_INFO="CUDA (nvcc: ${NVCC}, -arch=${COHERE_CUDA_ARCH})"
+elif test -n "${METAL}"; then
+  BACKEND_OBJECTS="cohere-asr/metal.o"
+  BACKEND_INFO="Metal"
 else
 case "${COHERE_BLAS}" in
   accelerate|Accelerate|ACCELERATE)
@@ -270,6 +312,8 @@ sed -e "s|@PLATFORM_CFLAGS@|${PLATFORM_CFLAGS}|" \
     -e "s|@NVCC@|${NVCC}|" \
     -e "s|@NVCC_FLAGS@|${NVCC_FLAGS}|" \
     -e "s|@CUDA_LIBS@|${CUDA_LIBS}|" \
+    -e "s|@METAL_OBJCFLAGS@|${METAL_OBJCFLAGS}|" \
+    -e "s|@METAL_LIBS@|${METAL_LIBS}|" \
     -e "s|@COHERE_CFLAGS@|${COHERE_CFLAGS}|" \
     src/Makevars.in > src/Makevars
 cat > src/cohere-config.h <<EOF

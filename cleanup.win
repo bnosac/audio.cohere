@@ -1,3 +1,4 @@
 #!/bin/sh
 rm -f src/Makevars src/cohere-config.h
 rm -f src/*.o src/*.so src/*.dll src/cohere-asr/*.o src/blas-fallback/*.o src/r-cran-compatibility/*.o
+rm -rf src/cohere-asr/build

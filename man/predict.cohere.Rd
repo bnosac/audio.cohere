@@ -39,18 +39,23 @@ A value below 0.2 disables the search. Defaults to 5.}
 \item{...}{not used}
 }
 \value{
-an object of class \code{cohere_transcription} which is a list with elements
+an object of class \code{cohere_transcription}, structured as the output of \code{predict} in R package audio.whisper,
+which is a list with the following elements:
 \itemize{
-\item{text: the transcription}
-\item{words: if \code{timestamps = TRUE}, a data.frame with columns word, start and end (in seconds)}
-\item{language: the language as provided}
-\item{mode: the mode as provided}
-\item{n_samples: the number of audio samples at 16 kHz}
-\item{duration: the duration of the audio in seconds}
+\item{n_segments: the number of audio segments}
+\item{data: a data.frame with the transcription with columns segment, segment_offset (always 0), from, to and text.
+Each segment is a chunk of the audio (see the description), from and to are its start and end in the format HH:MM:SS.mmm.
+Chunks without speech are left out.}
+\item{tokens: if \code{timestamps = TRUE}, a data.frame with the words of the transcription with columns segment, token,
+token_from and token_to (the start and end of the word in the format HH:MM:SS.mmm), otherwise \code{NULL}.
+cohere-asr aligns words, not the subword tokens of the model.}
+\item{params: a list with the parameters used for inference: audio (the path to the audio file or \code{NA} for a numeric vector),
+audio_duration_seconds, n_samples (the number of audio samples at 16 kHz), language, mode, timestamps, segment_seconds,
+search_seconds and system_info (a list with the model variant, n_threads, the backend and the BLAS library)}
+\item{timing: a list with elements transcription_start, transcription_end and transcription_duration indicating how long the transcription took}
+\item{text: the full transcription}
 \item{stats: a list with elements encode_ms and decode_ms (the time in milliseconds spent in the encoder and the decoder),
-tokens (the number of generated tokens) and segments (the number of chunks)}
-\item{timing: a list with elements start, end and duration indicating how long the transcription took}
-\item{file: the path to the audio file in case \code{newdata} is a file}
+tokens (the number of generated tokens) and segments (the number of chunks, also those without speech)}
 }
 }
 \description{
@@ -68,14 +73,15 @@ audio <- system.file(package = "audio.cohere", "samples", "jfk.wav")
 ## Transcribe a WAV file
 trans <- predict(model, newdata = audio, language = "en")
 trans
+trans$data
 trans$text
-trans$duration
+trans$params$audio_duration_seconds
 trans$stats
-trans$timing$duration
+trans$timing$transcription_duration
 
 ## Clean mode and word timestamps
 trans <- predict(model, newdata = audio, language = "en", mode = "clean", timestamps = TRUE)
-trans$words
+trans$tokens
 
 ## Transcribe a numeric vector of 16 kHz mono audio samples in the range [-1, 1]
 ## gives the same transcription as the WAV file
@@ -97,7 +103,7 @@ trans
 
 ## Dutch with word timestamps
 trans <- predict(model, newdata = audio_nl, language = "nl", timestamps = TRUE)
-head(trans$words, 10)
+head(trans$tokens, 10)
 
 ## Transcribe French audio
 audio_fr <- system.file(package = "audio.cohere", "samples", "fleurs-fr.wav")
@@ -108,12 +114,17 @@ trans
 
 ## French with word timestamps
 trans <- predict(model, newdata = audio_fr, language = "French", timestamps = TRUE)
-head(trans$words, 10)
+head(trans$tokens, 10)
 
 ## Dutch followed by French in one recording: the language is detected per chunk
 samples <- c(cohere_read_wav(audio_nl), cohere_read_wav(audio_fr))
 trans   <- predict(model, newdata = samples, language = "auto", timestamps = TRUE)
 trans
+trans$data
+
+## Long audio is split in chunks, each chunk is a segment
+trans <- predict(model, newdata = samples, language = "auto", segment_seconds = 10, search_seconds = 3)
+trans$data
 
 ## The larger Cohere Transcribe 2 model (2B parameters, 4.29GB download, needs about 9GB of memory)
 rm(model); invisible(gc())
@@ -122,7 +133,7 @@ trans <- predict(model, newdata = audio_nl, language = "nl")
 trans
 trans <- predict(model, newdata = audio_fr, language = "fr", timestamps = TRUE)
 trans
-head(trans$words)
+head(trans$tokens)
 rm(model); invisible(gc())
 }
 \seealso{

@@ -14,3 +14,4 @@ dev/
 cohere-transcribe-2.0*/
 *.Rcheck/
 *.tar.gz
+src/cohere-asr/build/

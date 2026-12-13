@@ -1,6 +1,7 @@
 #include <Rcpp.h>
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
@@ -45,17 +46,48 @@ static cohere_model *cohere_get_model(SEXP model) {
     return m;
 }
 
-/* Callbacks of cohere_transcribe, called on the calling (main R) thread while decoding */
+/*
+ * Segments: cohere-asr splits audio longer than segment_sec in chunks at a quiet moment and returns the joined text.
+ * To return the text of each chunk with its start and end, as audio.whisper returns its segments:
+ *  - on the CPU, chunks are decoded one after the other. The audio is given to cohere_transcribe_stream by a reader:
+ *    cohere-asr asks the reader for more audio after each chunk, which tells exactly where each chunk ends,
+ *    and the text emitted before that request belongs to that chunk. This gives the same transcription as cohere_transcribe.
+ *  - with CUDA, chunks of long audio are decoded in parallel by cohere_transcribe and the text of each chunk is
+ *    emitted at once, in order. The chunks are computed here as cohere-asr computes them (cohere_quiet_cut is a copy
+ *    of quiet_cut in cohere_asr.c) and the emitted texts are matched with the chunks which have sound.
+ */
+#define COHERE_RATE 16000
+
 struct cohere_collector {
     bool verbose;
+    bool failed;
+    /* text emitted since the last chunk boundary and the finished segments */
+    std::string current;
+    std::vector<std::string> emitted;
+    std::vector<std::string> seg_text;
+    std::vector<double> seg_from;
+    std::vector<double> seg_to;
+    /* the reader of the stream mode */
+    const float *pcm;
+    size_t n;
+    size_t delivered;
+    size_t limit;
+    size_t processed;
+    /* words */
     std::vector<std::string> words;
     std::vector<double> start;
     std::vector<double> end;
-    bool failed;
 };
 static void cohere_emit(const char *utf8, void *userdata) {
     cohere_collector *c = (cohere_collector *) userdata;
-    if (c->verbose && utf8 != NULL) {
+    if (utf8 == NULL) return;
+    try {
+        c->current += utf8;
+        c->emitted.push_back(std::string(utf8));
+    } catch (...) {
+        c->failed = true;
+    }
+    if (c->verbose) {
         Rprintf("%s", utf8);
         R_FlushConsole();
     }
@@ -70,6 +102,48 @@ static void cohere_word(const char *word, double start, double end, void *userda
         c->failed = true;
     }
 }
+static void cohere_close_segment(cohere_collector *c, size_t upto) {
+    if (upto <= c->processed) return;
+    try {
+        c->seg_text.push_back(c->current);
+        c->seg_from.push_back((double) c->processed / COHERE_RATE);
+        c->seg_to.push_back((double) upto / COHERE_RATE);
+    } catch (...) {
+        c->failed = true;
+    }
+    c->current.clear();
+    c->processed = upto;
+}
+/* cohere-asr asks for at most `capacity` samples, the buffer of limit + 1 samples then holds limit + 1 - capacity samples */
+static size_t cohere_reader_fn(float *pcm, size_t capacity, void *userdata) {
+    cohere_collector *c = (cohere_collector *) userdata;
+    size_t buffered = c->limit + 1 >= capacity ? c->limit + 1 - capacity : 0;
+    if (c->delivered >= buffered) {
+        cohere_close_segment(c, c->delivered - buffered);
+    }
+    size_t give = c->n - c->delivered;
+    if (give > capacity) give = capacity;
+    if (give > 0) {
+        std::memcpy(pcm, c->pcm + c->delivered, give * sizeof(float));
+        c->delivered += give;
+    }
+    return give;
+}
+/* Copy of quiet_cut of cohere_asr.c: the start of the quietest 100 ms in the last `window` samples before `end` */
+static int cohere_quiet_cut(const float *samples, int end, int window) {
+    if (window < 3200) return end;
+    int best = end - window;
+    double lowest = INFINITY;
+    for (int i = best; i + 1600 < end; i += 1600) {
+        double energy = 0;
+        for (int j = 0; j < 1600; j++) energy += samples[i + j] * samples[i + j];
+        if (energy < lowest) {
+            lowest = energy;
+            best = i;
+        }
+    }
+    return best;
+}
 
 static Rcpp::List cohere_run(cohere_model *m, const float *pcm, size_t n,
                              std::string language, bool clean, double segment_sec, double search_sec,
@@ -83,22 +157,38 @@ static Rcpp::List cohere_run(cohere_model *m, const float *pcm, size_t n,
     if (timestamps && !m->timed) {
         Rcpp::stop("Word timestamps require a model loaded with cohere(..., timestamps = TRUE)");
     }
+    double seg = segment_sec ? segment_sec : 35;
+    double win = search_sec ? search_sec : 5;
+    int limit = (int)(seg * COHERE_RATE), window = (int)(std::fmin(win, seg / 2) * COHERE_RATE);
+    bool parallel = std::strstr(cohere_backend(), "CUDA") != NULL && n > (size_t) limit;
+
     cohere_collector collector;
     collector.verbose = verbose;
     collector.failed = false;
+    collector.pcm = pcm;
+    collector.n = n;
+    collector.delivered = 0;
+    collector.limit = (size_t) limit;
+    collector.processed = 0;
     cohere_options opts;
     std::memset(&opts, 0, sizeof(opts));
     opts.language = language.c_str();
     opts.clean = clean ? 1 : 0;
     opts.segment_sec = segment_sec;
     opts.search_sec = search_sec;
-    opts.emit = verbose ? cohere_emit : NULL;
+    opts.emit = cohere_emit;
     opts.word = timestamps ? cohere_word : NULL;
     opts.userdata = &collector;
     opts.parallel = 0;
     cohere_stats stats;
     std::memset(&stats, 0, sizeof(stats));
-    char *text = cohere_transcribe(m->ctx, pcm, n, &opts, &stats);
+    char *text;
+    if (parallel) {
+        text = cohere_transcribe(m->ctx, pcm, n, &opts, &stats);
+    } else {
+        text = cohere_transcribe_stream(m->ctx, cohere_reader_fn, &collector, &opts, &stats);
+        cohere_close_segment(&collector, n);
+    }
     if (verbose) {
         Rprintf("\n");
     }
@@ -106,14 +196,49 @@ static Rcpp::List cohere_run(cohere_model *m, const float *pcm, size_t n,
     if (text == NULL) {
         Rcpp::stop("Transcription failed");
     }
-    Rcpp::CharacterVector out(1);
-    out[0] = Rcpp::String(text, CE_UTF8);
+    std::string full(text);
     std::free(text);
     if (collector.failed) {
-        Rcpp::stop("Not enough memory to collect the word timestamps");
+        Rcpp::stop("Not enough memory to collect the transcription");
+    }
+    if (parallel) {
+        /* the chunks as cohere-asr computes them, chunks with sound get decoded and emit their text at once */
+        std::vector<double> from, to;
+        for (size_t at = 0; at < n;) {
+            size_t left = n - at;
+            int count = left > (size_t) limit ? cohere_quiet_cut(pcm + at, limit, window) : (int) left;
+            bool sound = false;
+            for (int i = 0; i < count && !sound; i++) sound = pcm[at + i] != 0;
+            if (sound && count >= 320) {
+                from.push_back((double) at / COHERE_RATE);
+                to.push_back((double) (at + count) / COHERE_RATE);
+            }
+            at += count;
+        }
+        if (collector.emitted.size() == from.size()) {
+            collector.seg_text = collector.emitted;
+            collector.seg_from = from;
+            collector.seg_to = to;
+        } else {
+            /* a chunk without text: the texts can not be matched with the chunks, return one segment */
+            collector.seg_text = std::vector<std::string>(1, full);
+            collector.seg_from = std::vector<double>(1, 0);
+            collector.seg_to = std::vector<double>(1, (double) n / COHERE_RATE);
+        }
+    }
+    Rcpp::CharacterVector out(1);
+    out[0] = Rcpp::String(full, CE_UTF8);
+    Rcpp::CharacterVector seg_text(collector.seg_text.size());
+    for (size_t i = 0; i < collector.seg_text.size(); i++) {
+        seg_text[i] = Rcpp::String(collector.seg_text[i], CE_UTF8);
     }
     Rcpp::List result = Rcpp::List::create(
         Rcpp::Named("text") = out,
+        Rcpp::Named("segments") = Rcpp::DataFrame::create(
+            Rcpp::Named("text") = seg_text,
+            Rcpp::Named("from") = Rcpp::wrap(collector.seg_from),
+            Rcpp::Named("to") = Rcpp::wrap(collector.seg_to),
+            Rcpp::Named("stringsAsFactors") = false),
         Rcpp::Named("n_samples") = (double) n,
         Rcpp::Named("duration") = stats.audio_sec,
         Rcpp::Named("stats") = Rcpp::List::create(

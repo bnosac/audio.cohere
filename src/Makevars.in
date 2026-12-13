@@ -8,11 +8,13 @@
 ##    (the C++ compiler links, with SHLIB_OPENMP_CXXFLAGS)
 ##  - with the CPU backend (cpu.c) against the BLAS which configure found: @BLAS_CFLAGS@ / @BLAS_LIBS@
 ##    or with the CUDA backend (gpu.cu, compiled with nvcc) if COHERE_CUDA=1 was set: @CUDA_LIBS@
+##    or with the Metal backend (metal.m, Objective-C) if COHERE_METAL=1 was set on macOS: @METAL_LIBS@
 ####################################################################################
 PKG_CPPFLAGS = -I./cohere-asr
 PKG_CFLAGS = @OPENMP_CFLAGS@ -D_POSIX_C_SOURCE=200809L -include ./r-cran-compatibility/r-cran-compatibility.h @PLATFORM_CFLAGS@ @BLAS_CFLAGS@ @COHERE_CFLAGS@
 PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS)
-PKG_LIBS = $(SHLIB_OPENMP_CXXFLAGS) @BLAS_LIBS@ @CUDA_LIBS@ -lm
+PKG_OBJCFLAGS = @METAL_OBJCFLAGS@
+PKG_LIBS = $(SHLIB_OPENMP_CXXFLAGS) @BLAS_LIBS@ @CUDA_LIBS@ @METAL_LIBS@ -lm
 
 OBJECTS = cohere-asr/cohere_asr.o cohere-asr/timing.o cohere-asr/checkpoint.o cohere-asr/audio.o \
     @BACKEND_OBJECTS@ \
@@ -27,3 +29,6 @@ all: $(SHLIB)
 NVCC = @NVCC@
 cohere-asr/gpu.o: cohere-asr/gpu.cu cohere-asr/gpu_kernels.h cohere-asr/gpu_parallel.h
 	$(NVCC) @NVCC_FLAGS@ -I./cohere-asr -c cohere-asr/gpu.cu -o cohere-asr/gpu.o
+
+## Metal backend, only used if configure was run with COHERE_METAL=1 (configure writes cohere-asr/build/shaders.h)
+cohere-asr/metal.o: cohere-asr/metal.m cohere-asr/build/shaders.h
