@@ -86,6 +86,8 @@ Everything which adapts cohere-asr to R lives in separate files, see the core de
    and with Dutch and French audio. They contain no assertions and no `try()`. All checks and expected errors are in
    `inst/tinytest/test_predict.R` (Nano) and `inst/tinytest/test_predict_2b.R` (2B). The tests that need a model run at home and on CI
    (`TINYTEST_CI=yes`). The examples use the default `model_dir` and do not delete the models, so each model is downloaded only once.
+8. **Samples:** `jfk.wav` (English), `fleurs-nl.wav` (Dutch) and `fleurs-fr.wav` (French, FLEURS, CC-BY-4.0, from the transcribe.cpp repository).
+   cohere-asr reads only PCM16 WAV, so the Dutch sample, which was a float32 WAV, was converted to PCM16.
 9. **Output as audio.whisper.** `predict` returns `n_segments`, `data` (segment, segment_offset, from, to, text), `tokens`
    (the words with token_from/token_to, if `timestamps = TRUE`), `params` and `timing` as `predict` of audio.whisper, next to `text`
    and `stats`. Each chunk of the audio is a segment. cohere-asr only returns the joined text, so the segments are found without changing
@@ -97,8 +99,6 @@ Everything which adapts cohere-asr to R lives in separate files, see the core de
    `src/cohere-asr/build/shaders.h` with the bytes of `ops.h`, `gpu_kernels.h` and `shaders.metal`, as the upstream Makefile does with `xxd`.
 11. **nvcc uses the C++ compiler of R as host compiler** (`-ccbin`, `COHERE_NVCC_CCBIN`): on Ubuntu 26.04 the default gcc 15 is newer
    than CUDA 12.8 supports.
-8. **Samples:** `jfk.wav` (English), `fleurs-nl.wav` (Dutch) and `fleurs-fr.wav` (French, FLEURS, CC-BY-4.0, from the transcribe.cpp repository).
-   cohere-asr reads only PCM16 WAV, so the Dutch sample, which was a float32 WAV, was converted to PCM16.
 
 ## Problems found and how they were solved
 
