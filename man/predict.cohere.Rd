@@ -123,7 +123,8 @@ trans
 trans$data
 
 ## Long audio is split in chunks, each chunk is a segment
-trans <- predict(model, newdata = samples, language = "auto", segment_seconds = 10, search_seconds = 3)
+trans <- predict(model, newdata = samples, language = "auto",
+                 segment_seconds = 10, search_seconds = 3)
 trans$data
 
 ## The larger Cohere Transcribe 2 model (2B parameters, 4.29GB download, needs about 9GB of memory)
