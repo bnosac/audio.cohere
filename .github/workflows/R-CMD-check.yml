@@ -23,9 +23,9 @@ jobs:
       matrix:
         config:
           - {os: windows-latest, r: 'release', blas: 'auto'}
-          ## the examples and tests use the Cohere Transcribe 2 model which needs about 9GB of memory:
-          ## macos-latest (arm64) runners have 7GB, macos-15-intel runners have 14GB
-          - {os: macos-15-intel, r: 'release', blas: 'auto'}
+          ## the examples and tests use the Cohere Transcribe 2 model which needs about 9GB of memory,
+          ## macOS is checked in the macOS-arm64 job below (macos-latest runners have 7GB, and on the
+          ## macos-15-intel runners r-lib/actions/setup-r fails to install qpdf with Homebrew)
           - {os: ubuntu-latest,  r: 'devel',   blas: 'auto', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release', blas: 'auto'}
           - {os: ubuntu-latest,  r: 'release', blas: 'fallback'}
@@ -38,14 +38,14 @@ jobs:
       COHERE_BLAS: ${{ matrix.config.blas == 'fallback' && 'fallback' || '' }}
       TRANSCRIBE_MODEL_DIR: ${{ github.workspace }}/../models
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install OpenBLAS (Linux)
         if: runner.os == 'Linux' && matrix.config.blas != 'fallback'
         run: sudo apt-get update && sudo apt-get install -y libopenblas-dev pkg-config
 
       - name: Cache the Cohere Transcribe 2 and Cohere Transcribe 2 Nano models
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/../models
           key: cohere-transcribe-2.0-nano-5c711e69-2b-48365bd7
@@ -70,17 +70,17 @@ jobs:
           error-on: '"error"'
 
   macOS-arm64:
-    ## Apple Silicon runners have 7GB of memory: too little for the 2B model of R CMD check,
-    ## install the package (Accelerate) and transcribe with the Nano model
+    ## Apple Silicon runners have 7GB of memory: too little for the 2B model of the examples,
+    ## R CMD check without the examples, then install the package (Accelerate) and transcribe with the Nano model
     runs-on: macos-latest
     name: macos-latest arm64 (release, Accelerate, Nano model)
     env:
       TRANSCRIBE_MODEL_DIR: ${{ github.workspace }}/../models
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Cache the Cohere Transcribe 2 Nano model
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/../models
           key: cohere-transcribe-2.0-nano-5c711e69
@@ -92,8 +92,14 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::tinytest
+          extra-packages: any::tinytest, any::rcmdcheck
           needs: check
+
+      - name: R CMD check without the examples (they load the 2B model), with the unit tests which need no model (BLAS)
+        uses: r-lib/actions/check-r-package@v2
+        with:
+          args: 'c("--no-manual", "--as-cran", "--no-examples")'
+          error-on: '"error"'
 
       - name: Install the package
         run: R CMD INSTALL .
@@ -110,10 +116,10 @@ jobs:
     env:
       TRANSCRIBE_MODEL_DIR: ${{ github.workspace }}/../models
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Cache the Cohere Transcribe 2 Nano model
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/../models
           key: cohere-transcribe-2.0-nano-5c711e69
@@ -160,7 +166,7 @@ jobs:
       COHERE_CUDA_ARCH: all-major
       CUDA_HOME: /usr/local/cuda-12.8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL

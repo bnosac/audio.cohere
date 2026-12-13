@@ -211,7 +211,9 @@ Metal versus Accelerate (3 threads), Nano model, on the GitHub Actions `macos-la
 ## What was not tested
 
 - Linux and macOS were not tested on this machine, they are tested on GitHub Actions: R CMD check on Ubuntu (OpenBLAS and the fallback BLAS)
-  and macOS (Accelerate, Intel), and Apple Silicon (Accelerate) with the Nano model.
+  and Windows; on Apple Silicon (Accelerate) R CMD check without the examples (the 2B model needs more memory than the 7GB of
+  the runner) and the unit tests of the Nano model. Intel Macs are not tested: on the macos-15-intel runners
+  r-lib/actions/setup-r fails to install qpdf with Homebrew, the job was dropped as in the other bnosac audio packages.
 - Metal was not tested on a real Mac, only on the GitHub Actions macOS arm64 runners (virtual machines with 3 cores).
 - The Homebrew OpenBLAS path of `configure` on macOS was not tested (Accelerate is found first).
 - Transcription can not be interrupted from R once it has started (cohere-asr has no cancel hook).
