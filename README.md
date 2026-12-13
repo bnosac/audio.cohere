@@ -16,7 +16,7 @@ This repository contains an R package which is an Rcpp wrapper around cohere-asr
 
 > :robot: **This R package is vibe-coded.** It was written with [Claude Code](https://claude.com/claude-code) (an AI coding assistant), following the instructions of the maintainer.
 > It was tested on Windows (OpenBLAS and the built-in BLAS) and runs R CMD check on Windows, macOS and Linux in continuous integration,
-> but read the code and check the results before relying on it. An overview of how the package was made is in [inst/CLAUDE-CODE-SESSION.md](inst/CLAUDE-CODE-SESSION.md).
+> but read the code and check the results before relying on it. An overview of how the package was made is in [inst/ai-agent/CLAUDE-CODE-SESSION.md](inst/ai-agent/CLAUDE-CODE-SESSION.md).
 
 ## Installation
 
