@@ -21,7 +21,7 @@ remotes::install_github("bnosac/audio.cohere")
 ```
 
 > :rocket: **For faster transcriptions, read the installation options below.** How fast the package transcribes depends on how it was installed:
-> with OpenBLAS on the CPU, or on a GPU with CUDA (up to 47 times faster than the CPU) or Metal.
+> with OpenBLAS on the CPU, or on a GPU with CUDA (up to 47 times faster than the CPU) or Metal (about 4 times faster than the CPU).
 > Run `cohere_backend()` to see what your installation uses.
 
 <details>
@@ -96,6 +96,16 @@ CUDA versus the CPU on a laptop: NVIDIA GeForce RTX 4090 Laptop GPU versus OpenB
 | 2B    | 5 minutes          | 55.3 s         | 1.19 s    | **46.5x** |
 
 With CUDA, 5 minutes of audio are transcribed in 0.7 seconds with the Nano model (425 times real time) and in 1.2 seconds with the 2B model (253 times real time).
+
+Metal versus the CPU on a Mac: Metal versus Accelerate on 3 threads, with the Nano model,
+on the Apple Silicon runner of GitHub Actions (`macos-latest`, a virtual machine with 3 cores, see the Metal job of the CI).
+
+| Model | Audio              | CPU (Accelerate) | Metal     | Speedup   |
+|-------|--------------------|-----------------:|----------:|----------:|
+| Nano  | 11 seconds (en)    | 1.34 s           | 0.32 s    | 4.2x      |
+| Nano  | 15 seconds (nl)    | 2.25 s           | 0.46 s    | 5.0x      |
+| Nano  | 10 seconds (fr)    | 1.34 s           | 0.35 s    | 3.8x      |
+| Nano  | 5 minutes          | 48.3 s           | 11.7 s    | **4.1x**  |
 
 </details>
 

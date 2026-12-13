@@ -205,12 +205,14 @@ Time of `predict` with the model loaded (`tools/benchmark.R`):
 | 2B    | 11 seconds  | 1.86 s | 0.073 s | 25.5x   |
 | 2B    | 5 minutes   | 55.3 s | 1.19 s  | 46.5x   |
 
+Metal versus Accelerate (3 threads), Nano model, on the GitHub Actions `macos-latest` arm64 runner (Metal job of the CI):
+106 Nano tests pass with Metal; jfk 1.34 s versus 0.32 s (4.2x), 5 minutes 48.3 s versus 11.7 s (4.1x).
+
 ## What was not tested
 
 - Linux and macOS were not tested on this machine, they are tested on GitHub Actions: R CMD check on Ubuntu (OpenBLAS and the fallback BLAS)
   and macOS (Accelerate, Intel), and Apple Silicon (Accelerate) with the Nano model.
-- Metal was not tested on a real Mac. The CI job on the GitHub Actions macOS arm64 runners is in place, but the macOS jobs were not
-  started by GitHub (spending limit of the account), so the Metal build and its speed versus Accelerate are not measured yet.
+- Metal was not tested on a real Mac, only on the GitHub Actions macOS arm64 runners (virtual machines with 3 cores).
 - The Homebrew OpenBLAS path of `configure` on macOS was not tested (Accelerate is found first).
 - Transcription can not be interrupted from R once it has started (cohere-asr has no cancel hook).
 
