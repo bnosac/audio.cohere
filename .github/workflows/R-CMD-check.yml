@@ -65,22 +65,36 @@ jobs:
 
   CUDA:
     ## GitHub runners have no NVIDIA GPU: this checks that the CUDA backend compiles, links and loads
-    ## in the official NVIDIA CUDA development container (nvcc, cudart, cuBLAS)
-    runs-on: ubuntu-latest
+    ## with nvcc, cudart and cuBLAS of the CUDA 12.8 toolkit from the NVIDIA apt repository
+    runs-on: ubuntu-24.04
     name: ubuntu 24.04 (CUDA 12.8 build)
-    container: nvidia/cuda:12.8.1-devel-ubuntu24.04
     env:
       COHERE_CUDA: 1
       COHERE_CUDA_ARCH: all-major
-      CUDA_HOME: /usr/local/cuda
-      DEBIAN_FRONTEND: noninteractive
+      CUDA_HOME: /usr/local/cuda-12.8
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install R
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - name: Install the CUDA toolkit (nvcc, cudart, cuBLAS)
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends r-base-dev r-cran-rcpp r-cran-tinytest
+          wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i cuda-keyring_1.1-1_all.deb
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cuda-nvcc-12-8 cuda-cudart-dev-12-8 libcublas-dev-12-8
+          ls ${CUDA_HOME}/bin/nvcc ${CUDA_HOME}/lib64/libcublas.so
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::tinytest
+          needs: check
 
       - name: Install the package with the CUDA backend
         run: R CMD INSTALL .
