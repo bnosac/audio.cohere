@@ -3,11 +3,11 @@
        the audio (waveform) left of the playhead becomes text (the transcript) right of it, in 14 languages -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8B5CC4"/>
-      <stop offset="1" stop-color="#3D2C8D"/>
+      <stop offset="0" stop-color="#A68AE0"/>
+      <stop offset="1" stop-color="#6E54C4"/>
     </linearGradient>
   </defs>
-  <polygon points="120,4 236,71 236,207 120,274 4,207 4,71" fill="url(#bg)" stroke="#241A57" stroke-width="6" stroke-linejoin="round"/>
+  <polygon points="120,4 236,71 236,207 120,274 4,207 4,71" fill="url(#bg)" stroke="#4B3699" stroke-width="6" stroke-linejoin="round"/>
   <!-- a few of the 14 languages, kept inside the hexagon (at y = 48 the hexagon spans x 44 to 196) -->
   <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-weight="600" font-size="10" fill="#FFFFFF" text-anchor="middle">
     <rect x="64.5"  y="48" width="24" height="15" rx="5" fill="#E8833A"/>
