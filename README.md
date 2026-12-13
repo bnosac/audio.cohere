@@ -245,6 +245,7 @@ Cohere transcription of 14.6 seconds of audio (took 18.50 seconds)
   georganiseerd door de keizer en waren alleen bedoeld voor hemzelf en andere
   aristocraten aan het keizerlijke hof.
 ```
+<details>
 
 ## Transcribing a longer recording
 
@@ -312,6 +313,9 @@ $tokens
 $segments
 [1] 10
 ```
+
+</details>
+
 
 ## More options
 
