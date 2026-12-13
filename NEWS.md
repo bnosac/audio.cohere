@@ -6,11 +6,11 @@
     - output on stdout/stderr and perror goes to the R console, abort() no longer terminates R
     - on Windows: mmap/munmap (CreateFileMapping/MapViewOfFile), posix_memalign, the POSIX 2008 locale functions of the word timestamps and 64-bit file sizes
   - configure looks for
-      - CBLAS: Accelerate (macOS)
       - OpenBLAS (pkg-config, Rtools, -lopenblas)
-      - otherwise the portable matrix products in src/blas-fallback are used
+      - CBLAS: Accelerate (macOS)
       - COHERE_CUDA=1 compiles the CUDA backend (src/cohere-asr/gpu.cu with nvcc and cuBLAS) instead of the CPU backend, Linux only
       - COHERE_METAL=1 - The Metal backend of cohere-asr can be used on macOS with 
+      - otherwise the portable matrix products in src/blas-fallback are used
       - OpenMP is used if the compiler of R supports it
 - Added functions 
   - cohere: to load a model
