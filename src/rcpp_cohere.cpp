@@ -296,16 +296,6 @@ Rcpp::List rcohere_info(SEXP model) {
 }
 
 // [[Rcpp::export]]
-void rcohere_unload(SEXP model) {
-    cohere_model_ptr ptr(model);
-    cohere_model *m = ptr.get();
-    if (m != NULL && m->ctx != NULL) {
-        cohere_free(m->ctx);
-        m->ctx = NULL;
-    }
-}
-
-// [[Rcpp::export]]
 Rcpp::List rcohere_build() {
     return Rcpp::List::create(
         Rcpp::Named("backend") = std::string(cohere_backend()),

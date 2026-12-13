@@ -34,16 +34,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// rcohere_unload
-void rcohere_unload(SEXP model);
-RcppExport SEXP _audio_cohere_rcohere_unload(SEXP modelSEXP) {
-BEGIN_RCPP
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type model(modelSEXP);
-    rcohere_unload(model);
-    return R_NilValue;
-END_RCPP
-}
 // rcohere_build
 Rcpp::List rcohere_build();
 RcppExport SEXP _audio_cohere_rcohere_build() {
@@ -161,7 +151,6 @@ END_RCPP
 static const R_CallMethodDef CallEntries[] = {
     {"_audio_cohere_rcohere_load", (DL_FUNC) &_audio_cohere_rcohere_load, 3},
     {"_audio_cohere_rcohere_info", (DL_FUNC) &_audio_cohere_rcohere_info, 1},
-    {"_audio_cohere_rcohere_unload", (DL_FUNC) &_audio_cohere_rcohere_unload, 1},
     {"_audio_cohere_rcohere_build", (DL_FUNC) &_audio_cohere_rcohere_build, 0},
     {"_audio_cohere_rcohere_languages", (DL_FUNC) &_audio_cohere_rcohere_languages, 0},
     {"_audio_cohere_rcohere_read_audio", (DL_FUNC) &_audio_cohere_rcohere_read_audio, 1},

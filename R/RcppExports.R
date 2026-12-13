@@ -9,10 +9,6 @@ rcohere_info <- function(model) {
     .Call(`_audio_cohere_rcohere_info`, model)
 }
 
-rcohere_unload <- function(model) {
-    invisible(.Call(`_audio_cohere_rcohere_unload`, model))
-}
-
 rcohere_build <- function() {
     .Call(`_audio_cohere_rcohere_build`)
 }
