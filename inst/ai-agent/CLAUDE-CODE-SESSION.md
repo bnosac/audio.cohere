@@ -68,7 +68,10 @@ Everything which adapts cohere-asr to R lives in separate files, see the core de
    1. your own CBLAS: `COHERE_BLAS_CFLAGS` / `COHERE_BLAS_LIBS`
    2. macOS: Apple Accelerate (`src/blas-accelerate/cblas.h` wraps `<Accelerate/Accelerate.h>`)
    3. OpenBLAS: `pkg-config openblas`, Homebrew, the OpenBLAS of Rtools on Windows, `-lopenblas`
-   4. otherwise the package's own portable `cblas_sgemm`/`cblas_sgemv` in `src/blas-fallback`, so that the package always installs
+   4. otherwise the package's own portable `cblas_sgemm`/`cblas_sgemv` in `src/blas-fallback`, so that the package always installs.
+      No R package exports a single precision CBLAS. Eigen (RcppEigen) was tried as the fallback: identical transcripts but 10-15% slower
+      than the package's own C code (jfk.wav, Nano: 1.36 versus 1.16 seconds on 8 threads, 6.61 versus 5.96 seconds on 1 thread),
+      next to an extra dependency and heavier compilation, so the own C fallback was kept.
 
    `COHERE_BLAS=openblas|accelerate|fallback` forces a choice. OpenMP is used if the compiler of R supports it. `COHERE_CFLAGS` adds compile flags.
 5. **CUDA as an opt-in on Linux.** `COHERE_CUDA=1` compiles the upstream CUDA backend (`gpu.cu`) with nvcc and links cuBLAS instead of the CPU backend
@@ -97,7 +100,8 @@ Everything which adapts cohere-asr to R lives in separate files, see the core de
    of each chunk, emitted at once, is matched with them.
 10. **Metal as an opt-in on macOS.** `COHERE_METAL=1` compiles the upstream `metal.m` (unmodified) instead of `cpu.c`. configure writes
    `src/cohere-asr/build/shaders.h` with the bytes of `ops.h`, `gpu_kernels.h` and `shaders.metal`, as the upstream Makefile does with `xxd`.
-11. **nvcc uses the C++ compiler of R as host compiler** (`-ccbin`, `COHERE_NVCC_CCBIN`): on Ubuntu 26.04 the default gcc 15 is newer
+11. **nvcc uses the C++ compiler of R as host compiler** (`-ccbin`). Another one can be set with `COHERE_CUDA_CCBIN` (named as the other COHERE_ variables, no ggml names
+   as the package has nothing to do with ggml), `CUDAHOSTCXX` (CMake) or `NVCC_CCBIN` (nvcc). `CUDA_PATH` (as in audio.whisper) can be used next to `CUDA_HOME`: on Ubuntu 26.04 the default gcc 15 is newer
    than CUDA 12.8 supports.
 
 ## Problems found and how they were solved

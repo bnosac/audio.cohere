@@ -53,10 +53,11 @@ On Linux (also in WSL) the CUDA backend of cohere-asr can be used instead of the
 This needs the CUDA toolkit (nvcc and cuBLAS). Set these environment variables before installing
 
 - `COHERE_CUDA=1`: compile the CUDA backend
-- `CUDA_HOME`: the folder of the CUDA toolkit, defaults to the folder of `nvcc` on the PATH, otherwise `/usr/local/cuda`
+- `CUDA_HOME` (or `CUDA_PATH`): the folder of the CUDA toolkit, defaults to the folder of `nvcc` on the PATH, otherwise `/usr/local/cuda`
 - `COHERE_CUDA_ARCH`: the GPU architecture for `nvcc -arch`, defaults to `native` if `nvidia-smi` finds a GPU,
   otherwise `all-major`, e.g. `sm_89`
-- `COHERE_NVCC_CCBIN`: the host compiler of nvcc, defaults to the C++ compiler of R
+- `COHERE_CUDA_CCBIN`: the host compiler of nvcc (`nvcc -ccbin`), defaults to the C++ compiler of R.
+  `CUDAHOSTCXX` (CMake) and `NVCC_CCBIN` (nvcc) work as well
 
 ```r
 Sys.setenv(COHERE_CUDA = 1, CUDA_HOME = "/usr/local/cuda")
