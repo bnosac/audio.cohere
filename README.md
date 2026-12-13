@@ -14,10 +14,6 @@ This repository contains an R package which is an Rcpp wrapper around cohere-asr
 
 <br clear="left"/>
 
-> :robot: **This R package is vibe-coded.** It was written with [Claude Code](https://claude.com/claude-code) (an AI coding assistant), following the instructions of the maintainer.
-> It was tested on Windows (OpenBLAS and the built-in BLAS) and runs R CMD check on Windows, macOS and Linux in continuous integration,
-> but read the code and check the results before relying on it. An overview of how the package was made is in [inst/ai-agent/CLAUDE-CODE-SESSION.md](inst/ai-agent/CLAUDE-CODE-SESSION.md).
-
 ## Installation
 
 For the *development* version of this package:
@@ -292,3 +288,9 @@ CUDA is not available on Windows: `nvcc` requires the MSVC compiler while R pack
 
 Need support in text mining?
 Contact BNOSAC: http://www.bnosac.be
+
+## Vibe-coded
+
+> :robot: **This R package is vibe-coded.** It was written with [Claude Code](https://claude.com/claude-code) (an AI coding assistant), following the instructions of the maintainer.
+> It was tested on Windows (OpenBLAS and the built-in BLAS) and runs R CMD check on Windows, macOS and Linux in continuous integration,
+> but read the code and check the results before relying on it. An overview of how the package was made is in [inst/ai-agent/CLAUDE-CODE-SESSION.md](inst/ai-agent/CLAUDE-CODE-SESSION.md).
