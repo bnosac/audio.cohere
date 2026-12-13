@@ -97,7 +97,8 @@ trans
 
 ```
 Cohere transcription of 14.6 seconds of audio (took 1.25 seconds)
-De eerste kerstboezenfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor hemzelf en andere aristocraten aan het keizerlijke hof.
+De eerste kerstboezenfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor
+hemzelf en andere aristocraten aan het keizerlijke hof.
 ```
 
 And a French sample
@@ -110,33 +111,80 @@ trans
 
 ```
 Cohere transcription of 10.2 seconds of audio (took 1.50 seconds)
-L'accident a eu lieu en terrain montagneux, et il semblerait que cela ait été causé par un incendie malveillant.
+L'accident a eu lieu en terrain montagneux, et il semblerait que cela ait Ã©tÃ© causÃ© par un incendie
+malveillant.
 ```
 
 With `language = "auto"` the language is detected for each chunk of audio, so a recording with Dutch followed by French gives
 
 ```r
-samples <- c(cohere_read_wav(system.file(package = "audio.cohere", "samples", "fleurs-nl.wav")),
-             cohere_read_wav(system.file(package = "audio.cohere", "samples", "fleurs-fr.wav")))
+nl      <- system.file(package = "audio.cohere", "samples", "fleurs-nl.wav")
+fr      <- system.file(package = "audio.cohere", "samples", "fleurs-fr.wav")
+samples <- c(cohere_read_wav(nl), cohere_read_wav(fr))
 trans   <- predict(model, newdata = samples, language = "auto")
 trans$text
 ```
 
 ```
-De eerste kerstboebloesemfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor hemzelf en andere aristocraten aan het keizerlijke hof. L'accident a eu lieu en terrain montagneux, et il semblerait que cela ait été causé par un incendie malveillant.
+De eerste kerstboebloesemfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor
+hemzelf en andere aristocraten aan het keizerlijke hof. L'accident a eu lieu en terrain montagneux, et il
+semblerait que cela ait Ã©tÃ© causÃ© par un incendie malveillant.
 ```
 
 The larger `2b` model is slower but somewhat more accurate (about 8GB of memory, on 8 threads about 1.25 times real time on a laptop CPU)
 
 ```r
 model <- cohere("2b", threads = 8)
-trans <- predict(model, newdata = system.file(package = "audio.cohere", "samples", "fleurs-nl.wav"), language = "nl")
+audio <- system.file(package = "audio.cohere", "samples", "fleurs-nl.wav")
+trans <- predict(model, newdata = audio, language = "nl")
 trans
 ```
 
 ```
 Cohere transcription of 14.6 seconds of audio (took 18.48 seconds)
-De eerste kerstbloesemfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor hemzelf en andere aristocraten aan het keizerlijke hof.
+De eerste kerstbloesemfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor
+hemzelf en andere aristocraten aan het keizerlijke hof.
+```
+
+## Transcribing a longer recording
+
+Transcribe 5 minutes of English audio (from https://github.com/jwijffels/example). Long audio is split in chunks of at most 35 seconds.
+
+```r
+library(audio.cohere)
+download.file("https://github.com/jwijffels/example/raw/main/example.wav", "example.wav", mode = "wb")
+model <- cohere("nano", threads = 8)
+trans <- predict(model, newdata = "example.wav", language = "en")
+trans
+```
+
+```
+Cohere transcription of 300.2 seconds of audio (took 37.76 seconds)
+Look at the picture. See the skull, the part of bone removed, the Master Race Frankenstein radio controls,
+the Brain Thoughts Broadcasting Radio, the Eyesight Television, the Frankenstein Earphone Radio,
+the Threshold Brainwash Radio, the latest new skull reforming to contain all Frankenstein controls,
+even in thin skulls of white pedigree males. Visible Frankenstein controls, the synthetic nerve radio
+directional antenna loop. Make copies for yourself. There is no escape from this worst gangster police state
+using all of the deadly gangster Frankenstein controls. In 1965, CIA gangster police beat me bloody,
+dragged me in chains from Kennedy, New York Airport. ...
+```
+
+```r
+trans$stats
+```
+
+```
+$encode_ms
+[1] 24424.29
+
+$decode_ms
+[1] 13311.7
+
+$tokens
+[1] 1192
+
+$segments
+[1] 10
 ```
 
 ## More options
@@ -153,7 +201,8 @@ trans <- predict(model, newdata = "example.wav", language = "en", mode = "clean"
 ## Print the text while it is being transcribed
 trans <- predict(model, newdata = "example.wav", verbose = TRUE)
 
-## Long audio is split in chunks of at most 35 seconds at a quiet moment in the last 5 seconds of a chunk
+## Long audio is split in chunks of at most 35 seconds,
+## at a quiet moment in the last 5 seconds of a chunk
 trans <- predict(model, newdata = "example.wav", segment_seconds = 20, search_seconds = 3)
 
 ## A numeric vector of 16 kHz mono samples in [-1, 1] also works
@@ -168,7 +217,8 @@ If your audio has another format, convert it with R package [av](https://cran.r-
 
 ```r
 library(av)
-av_audio_convert("audio.mp3", output = "output.wav", format = "wav", sample_rate = 16000, channels = 1)
+av_audio_convert("audio.mp3", output = "output.wav", format = "wav",
+                 sample_rate = 16000, channels = 1)
 trans <- predict(model, newdata = "output.wav")
 ```
 
