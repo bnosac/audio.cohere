@@ -16,3 +16,4 @@
 ^cohere-transcribe-2\.0.*$
 ^tools/benchmark\.R$
 ^src/cohere-asr/build$
+^example\.wav$

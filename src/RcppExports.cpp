@@ -111,6 +111,52 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rcohere_sgemm
+SEXP rcohere_sgemm(bool rowmajor, bool transa, bool transb, int m, int n, int k, double alpha, Rcpp::NumericVector a, int lda, Rcpp::NumericVector b, int ldb, double beta, Rcpp::NumericVector c, int ldc);
+RcppExport SEXP _audio_cohere_rcohere_sgemm(SEXP rowmajorSEXP, SEXP transaSEXP, SEXP transbSEXP, SEXP mSEXP, SEXP nSEXP, SEXP kSEXP, SEXP alphaSEXP, SEXP aSEXP, SEXP ldaSEXP, SEXP bSEXP, SEXP ldbSEXP, SEXP betaSEXP, SEXP cSEXP, SEXP ldcSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< bool >::type rowmajor(rowmajorSEXP);
+    Rcpp::traits::input_parameter< bool >::type transa(transaSEXP);
+    Rcpp::traits::input_parameter< bool >::type transb(transbSEXP);
+    Rcpp::traits::input_parameter< int >::type m(mSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type a(aSEXP);
+    Rcpp::traits::input_parameter< int >::type lda(ldaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type b(bSEXP);
+    Rcpp::traits::input_parameter< int >::type ldb(ldbSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type c(cSEXP);
+    Rcpp::traits::input_parameter< int >::type ldc(ldcSEXP);
+    rcpp_result_gen = Rcpp::wrap(rcohere_sgemm(rowmajor, transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rcohere_sgemv
+SEXP rcohere_sgemv(bool rowmajor, bool trans, int m, int n, double alpha, Rcpp::NumericVector a, int lda, Rcpp::NumericVector x, int incx, double beta, Rcpp::NumericVector y, int incy);
+RcppExport SEXP _audio_cohere_rcohere_sgemv(SEXP rowmajorSEXP, SEXP transSEXP, SEXP mSEXP, SEXP nSEXP, SEXP alphaSEXP, SEXP aSEXP, SEXP ldaSEXP, SEXP xSEXP, SEXP incxSEXP, SEXP betaSEXP, SEXP ySEXP, SEXP incySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< bool >::type rowmajor(rowmajorSEXP);
+    Rcpp::traits::input_parameter< bool >::type trans(transSEXP);
+    Rcpp::traits::input_parameter< int >::type m(mSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type a(aSEXP);
+    Rcpp::traits::input_parameter< int >::type lda(ldaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type incx(incxSEXP);
+    Rcpp::traits::input_parameter< double >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< int >::type incy(incySEXP);
+    rcpp_result_gen = Rcpp::wrap(rcohere_sgemv(rowmajor, trans, m, n, alpha, a, lda, x, incx, beta, y, incy));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_audio_cohere_rcohere_load", (DL_FUNC) &_audio_cohere_rcohere_load, 3},
@@ -121,6 +167,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_audio_cohere_rcohere_read_audio", (DL_FUNC) &_audio_cohere_rcohere_read_audio, 1},
     {"_audio_cohere_rcohere_transcribe_file", (DL_FUNC) &_audio_cohere_rcohere_transcribe_file, 8},
     {"_audio_cohere_rcohere_transcribe_samples", (DL_FUNC) &_audio_cohere_rcohere_transcribe_samples, 8},
+    {"_audio_cohere_rcohere_sgemm", (DL_FUNC) &_audio_cohere_rcohere_sgemm, 14},
+    {"_audio_cohere_rcohere_sgemv", (DL_FUNC) &_audio_cohere_rcohere_sgemv, 12},
     {NULL, NULL, 0}
 };
 

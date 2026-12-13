@@ -25,6 +25,11 @@ Later requests during the session:
   a speed measurement in CI*
 - *align the output of predict as close as possible to the output of predict in audio.whisper*
 - *only check the SHA-256 if R >= 4.5 and make sure it runs on older versions of R*
+- *add unit tests for sgemm.c, without exposing it in R other than as internal functions*: `inst/tinytest/test_blas.R`
+  (301 tests, all combinations of order and transposes, sizes which do and do not fill the vectors, the cache blocks, alpha/beta,
+  leading dimensions with padding, increments of sgemv; the values are multiples of 1/64 so that the results must be exactly equal
+  to the matrix products of R). They pass with the fallback and with OpenBLAS; 2 bugs planted in sgemm.c were found by 15 failing tests
+- *add a CI/CD based on rhub* as in audio.tstt (`.github/workflows/rhub.yaml`, started manually)
 - README: *short installation instructions with a collapsible section with the installation options, CUDA and Metal*,
   *a sticker, inspired by the sticker of bnosac/wavesurfer*
 

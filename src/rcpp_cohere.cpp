@@ -12,6 +12,10 @@
 extern "C" {
 const char *r_cohere_blas(void);
 int r_cohere_openmp(void);
+int r_cohere_sgemm(int rowmajor, int transa, int transb, int m, int n, int k, float alpha, const float *a,
+                   int lda, const float *b, int ldb, float beta, float *c, int ldc);
+int r_cohere_sgemv(int rowmajor, int trans, int m, int n, float alpha, const float *a, int lda,
+                   const float *x, int incx, float beta, float *y, int incy);
 }
 
 /* Show the buffered cohere-asr output (e.g. why a call failed) on the R console, only call this from the main R thread */
@@ -355,4 +359,60 @@ Rcpp::List rcohere_transcribe_samples(SEXP model, Rcpp::NumericVector x,
     std::vector<float> audio(x.begin(), x.end());
     r_cran_compatibility_take();
     return cohere_run(m, audio.data(), audio.size(), language, clean, segment_sec, search_sec, timestamps, verbose);
+}
+
+/*
+ * Internal functions for the unit tests (inst/tinytest/test_blas.R): cblas_sgemm and cblas_sgemv of the BLAS which the CPU backend uses.
+ * Not exported, not meant to be used directly. NULL if the package uses the CUDA or Metal backend (no CBLAS).
+ */
+/* number of floats needed for a rows x cols matrix with leading dimension ld */
+static double cohere_matrix_size(bool rowmajor, int rows, int cols, int ld) {
+    if (rows <= 0 || cols <= 0) return 0;
+    if (rowmajor) {
+        if (ld < cols) Rcpp::stop("the leading dimension is smaller than the number of columns");
+        return (double) (rows - 1) * ld + cols;
+    }
+    if (ld < rows) Rcpp::stop("the leading dimension is smaller than the number of rows");
+    return (double) (cols - 1) * ld + rows;
+}
+static double cohere_vector_size(int n, int inc) {
+    if (inc == 0) Rcpp::stop("the increment can not be 0");
+    return n <= 0 ? 0 : 1 + (double) (n - 1) * std::abs(inc);
+}
+
+// [[Rcpp::export]]
+SEXP rcohere_sgemm(bool rowmajor, bool transa, bool transb, int m, int n, int k, double alpha,
+                   Rcpp::NumericVector a, int lda, Rcpp::NumericVector b, int ldb,
+                   double beta, Rcpp::NumericVector c, int ldc) {
+    if (m < 0 || n < 0 || k < 0) Rcpp::stop("m, n and k should be >= 0");
+    if (a.size() < cohere_matrix_size(rowmajor, transa ? k : m, transa ? m : k, lda)) Rcpp::stop("a is too small");
+    if (b.size() < cohere_matrix_size(rowmajor, transb ? n : k, transb ? k : n, ldb)) Rcpp::stop("b is too small");
+    if (c.size() < cohere_matrix_size(rowmajor, m, n, ldc)) Rcpp::stop("c is too small");
+    std::vector<float> fa(a.begin(), a.end()), fb(b.begin(), b.end()), fc(c.begin(), c.end());
+    if (fa.empty()) fa.push_back(0);
+    if (fb.empty()) fb.push_back(0);
+    if (fc.empty()) fc.push_back(0);
+    if (!r_cohere_sgemm(rowmajor, transa, transb, m, n, k, (float) alpha, fa.data(), lda, fb.data(), ldb,
+                        (float) beta, fc.data(), ldc)) {
+        return R_NilValue;
+    }
+    return Rcpp::NumericVector(fc.begin(), fc.begin() + c.size());
+}
+
+// [[Rcpp::export]]
+SEXP rcohere_sgemv(bool rowmajor, bool trans, int m, int n, double alpha, Rcpp::NumericVector a, int lda,
+                   Rcpp::NumericVector x, int incx, double beta, Rcpp::NumericVector y, int incy) {
+    if (m < 0 || n < 0) Rcpp::stop("m and n should be >= 0");
+    if (a.size() < cohere_matrix_size(rowmajor, m, n, lda)) Rcpp::stop("a is too small");
+    if (x.size() < cohere_vector_size(trans ? m : n, incx)) Rcpp::stop("x is too small");
+    if (y.size() < cohere_vector_size(trans ? n : m, incy)) Rcpp::stop("y is too small");
+    std::vector<float> fa(a.begin(), a.end()), fx(x.begin(), x.end()), fy(y.begin(), y.end());
+    if (fa.empty()) fa.push_back(0);
+    if (fx.empty()) fx.push_back(0);
+    if (fy.empty()) fy.push_back(0);
+    if (!r_cohere_sgemv(rowmajor, trans, m, n, (float) alpha, fa.data(), lda, fx.data(), incx,
+                        (float) beta, fy.data(), incy)) {
+        return R_NilValue;
+    }
+    return Rcpp::NumericVector(fy.begin(), fy.begin() + y.size());
 }

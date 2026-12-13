@@ -33,3 +33,11 @@ rcohere_transcribe_samples <- function(model, x, language = "auto", clean = FALS
     .Call(`_audio_cohere_rcohere_transcribe_samples`, model, x, language, clean, segment_sec, search_sec, timestamps, verbose)
 }
 
+rcohere_sgemm <- function(rowmajor, transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc) {
+    .Call(`_audio_cohere_rcohere_sgemm`, rowmajor, transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)
+}
+
+rcohere_sgemv <- function(rowmajor, trans, m, n, alpha, a, lda, x, incx, beta, y, incy) {
+    .Call(`_audio_cohere_rcohere_sgemv`, rowmajor, trans, m, n, alpha, a, lda, x, incx, beta, y, incy)
+}
+
