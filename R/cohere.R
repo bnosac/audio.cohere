@@ -37,6 +37,12 @@
 #' ## Load a model from the path of the folder
 #' model <- cohere(path$path)
 #' model
+#'
+#' ## The larger Cohere Transcribe 2 model (2B parameters, 4.29GB download, needs about 9GB of memory)
+#' rm(model); invisible(gc())
+#' model <- cohere("2b", threads = 2)
+#' model
+#' rm(model); invisible(gc())
 cohere <- function(x = "nano", threads = 1L, timestamps = FALSE, ...){
     stopifnot(length(threads) == 1, is.numeric(threads), threads >= 1)
     stopifnot(is.logical(timestamps), length(timestamps) == 1, !is.na(timestamps))
@@ -170,6 +176,16 @@ print.cohere <- function(x, ...){
 #' samples <- c(cohere_read_wav(audio_nl), cohere_read_wav(audio_fr))
 #' trans   <- predict(model, newdata = samples, language = "auto", timestamps = TRUE)
 #' trans
+#'
+#' ## The larger Cohere Transcribe 2 model (2B parameters, 4.29GB download, needs about 9GB of memory)
+#' rm(model); invisible(gc())
+#' model <- cohere("2b", threads = 2, timestamps = TRUE)
+#' trans <- predict(model, newdata = audio_nl, language = "nl")
+#' trans
+#' trans <- predict(model, newdata = audio_fr, language = "fr", timestamps = TRUE)
+#' trans
+#' head(trans$words)
+#' rm(model); invisible(gc())
 predict.cohere <- function(object, newdata, language = "auto", mode = c("verbatim", "clean"), timestamps = FALSE,
                            segment_seconds = 35, search_seconds = 5, verbose = FALSE, ...){
     stopifnot(inherits(object, "cohere"))

@@ -126,6 +126,19 @@ trans$text
 De eerste kerstboebloesemfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor hemzelf en andere aristocraten aan het keizerlijke hof. L'accident a eu lieu en terrain montagneux, et il semblerait que cela ait été causé par un incendie malveillant.
 ```
 
+The larger `2b` model is slower but somewhat more accurate (about 8GB of memory, on 8 threads about 1.25 times real time on a laptop CPU)
+
+```r
+model <- cohere("2b", threads = 8)
+trans <- predict(model, newdata = system.file(package = "audio.cohere", "samples", "fleurs-nl.wav"), language = "nl")
+trans
+```
+
+```
+Cohere transcription of 14.6 seconds of audio (took 18.48 seconds)
+De eerste kerstbloesemfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor hemzelf en andere aristocraten aan het keizerlijke hof.
+```
+
 ## More options
 
 ```r

@@ -51,6 +51,12 @@ model
 ## Load a model from the path of the folder
 model <- cohere(path$path)
 model
+
+## The larger Cohere Transcribe 2 model (2B parameters, 4.29GB download, needs about 9GB of memory)
+rm(model); invisible(gc())
+model <- cohere("2b", threads = 2)
+model
+rm(model); invisible(gc())
 }
 \seealso{
 \code{\link{predict.cohere}}, \code{\link{cohere_download_model}}

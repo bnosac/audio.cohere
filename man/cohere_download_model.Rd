@@ -50,6 +50,11 @@ list.files(path$path, recursive = TRUE)
 
 ## the files are not downloaded again if they already exist
 path <- cohere_download_model("nano")
+
+## The larger Cohere Transcribe 2 model (4.29GB)
+path <- cohere_download_model("2b")
+path
+list.files(path$path, recursive = TRUE)
 }
 \seealso{
 \code{\link{cohere}}, \code{\link{cohere_models}}

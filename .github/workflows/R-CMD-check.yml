@@ -19,7 +19,9 @@ jobs:
       matrix:
         config:
           - {os: windows-latest, r: 'release', blas: 'auto'}
-          - {os: macos-latest,   r: 'release', blas: 'auto'}
+          ## the examples and tests use the Cohere Transcribe 2 model which needs about 9GB of memory:
+          ## macos-latest (arm64) runners have 7GB, macos-15-intel runners have 14GB
+          - {os: macos-15-intel, r: 'release', blas: 'auto'}
           - {os: ubuntu-latest,  r: 'devel',   blas: 'auto', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release', blas: 'auto'}
           - {os: ubuntu-latest,  r: 'release', blas: 'fallback'}
@@ -38,11 +40,11 @@ jobs:
         if: runner.os == 'Linux' && matrix.config.blas != 'fallback'
         run: sudo apt-get update && sudo apt-get install -y libopenblas-dev pkg-config
 
-      - name: Cache the Cohere Transcribe 2 Nano model
+      - name: Cache the Cohere Transcribe 2 and Cohere Transcribe 2 Nano models
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/../models
-          key: cohere-transcribe-2.0-nano-5c711e69110b7a9759876fe2e1ad4d831ab7bdc8
+          key: cohere-transcribe-2.0-nano-5c711e69-2b-48365bd7
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -62,6 +64,40 @@ jobs:
           args: 'c("--no-manual", "--as-cran")'
           upload-snapshots: true
           error-on: '"error"'
+
+  macOS-arm64:
+    ## Apple Silicon runners have 7GB of memory: too little for the 2B model of R CMD check,
+    ## install the package (Accelerate) and transcribe with the Nano model
+    runs-on: macos-latest
+    name: macos-latest arm64 (release, Accelerate, Nano model)
+    env:
+      TRANSCRIBE_MODEL_DIR: ${{ github.workspace }}/../models
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache the Cohere Transcribe 2 Nano model
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../models
+          key: cohere-transcribe-2.0-nano-5c711e69
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::tinytest
+          needs: check
+
+      - name: Install the package
+        run: R CMD INSTALL .
+
+      - name: Transcribe English, Dutch and French with the Nano model and run the unit tests of the Nano model
+        run: |
+          Rscript -e 'library(audio.cohere); print(cohere_backend()); stopifnot(cohere_backend()$blas == "Accelerate")'
+          Rscript -e 'library(tinytest); r <- run_test_file(system.file(package = "audio.cohere", "tinytest", "test_predict.R"), at_home = TRUE); print(r); stopifnot(all(as.logical(r)))'
 
   CUDA:
     ## GitHub runners have no NVIDIA GPU: this checks that the CUDA backend compiles, links and loads

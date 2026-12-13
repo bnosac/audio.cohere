@@ -10,4 +10,4 @@
 - Added function cohere to load a model, predict.cohere to transcribe audio (with word timestamps), cohere_download_model and cohere_models to download the
   Cohere Transcribe 2 and Cohere Transcribe 2 Nano models from Hugging Face, cohere_languages, cohere_read_wav and cohere_backend
 - inst/samples: jfk.wav, the Dutch fleurs-nl.wav (PCM16) and the French fleurs-fr.wav
-- All examples run, the long running tests are in inst/tinytest, which run at home and on continuous integration
+- All examples run, with the Cohere Transcribe 2 Nano and the Cohere Transcribe 2 (2B) model. The unit tests are in inst/tinytest (test_predict.R for Nano, test_predict_2b.R for 2B), they download the models and run at home and on continuous integration

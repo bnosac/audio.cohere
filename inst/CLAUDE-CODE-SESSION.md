@@ -17,6 +17,8 @@ Later requests during the session:
 - *make sure the setup works on Windows, Linux, Mac and with CUDA*
 - *make sure you have enough examples on nl and fr audio*
 - *push results to the repository and make sure the CI/CD gives no errors*
+- *add a logo, put it in the README and add a note that this R package is vibe-coded*
+- *make sure examples are run in R CMD check and tinytest for cohere nano as well as 2.0*
 
 ## Steps and findings
 
@@ -127,6 +129,23 @@ These points were relevant to the R wrapper:
   toolkit, installs the package with `COHERE_CUDA=1` and checks that the CUDA backend is used. The GitHub runners have no GPU, so that job checks
   compiling, linking and loading, not transcription on a GPU.
 
+### 6. Logo, push, CI and the 2B model
+
+- **Logo:** `tools/logo-audio-cohere.svg` (sound wave, arrow, transcript card with the R logo, a word-timestamp timeline and EN/NL/FR
+  bubbles), rendered to `tools/logo-audio-cohere-x100.png` with magick. It is in the README, together with a note that the package is vibe-coded.
+- **Push and CI:** the package was committed and pushed to https://github.com/bnosac/audio.cohere (main). On the first CI run, R CMD check
+  passed on Windows, macOS (arm64), Ubuntu R-devel, release and oldrel, and Ubuntu with the fallback BLAS. The CUDA job failed twice before it passed:
+  - the `Jimver/cuda-toolkit` action had no packages for the Ubuntu version of `ubuntu-latest`
+  - the `nvidia/cuda` devel container filled the disk of the runner
+  - the fix: an `ubuntu-24.04` runner, some disk space freed, and only `cuda-nvcc-12-8`, `cuda-cudart-dev-12-8` and `libcublas-dev-12-8` installed
+    from the NVIDIA apt repository. This job builds the package with `COHERE_CUDA=1` and checks that `cohere_backend()` reports CUDA.
+- **2B model:** downloaded with `cohere_download_model("2b")` (4.29GB, 2.4 minutes, SHA-256 checked). After loading it uses about 8GB of
+  memory and loads in 15 seconds. On 8 threads it runs at about 1.25 times real time (11 seconds of audio in 13.7 seconds). It transcribes
+  English, Dutch (`kerstbloesemfeesten`, where Nano gives `kerstboezenfeesten`) and French correctly, also with word timestamps.
+  The examples of `cohere`, `predict.cohere` and `cohere_download_model` also use the 2B model. `inst/tinytest/test_predict_2b.R` tests it.
+  Because of its memory use, the macOS R CMD check runs on `macos-15-intel` (14GB). A separate `macos-latest` (arm64, 7GB) job installs the
+  package with Accelerate and runs the unit tests of the Nano model.
+
 ## Results (Windows 11, R 4.5.0, Rtools45, OpenBLAS from Rtools, OpenMP)
 
 The Nano model was downloaded (912,147,414 bytes; SHA-256 `4b59b6ce...edc14`, matching the pinned hash). It loads in about 0.8 seconds.
@@ -178,18 +197,27 @@ Speed on `jfk.wav` (11 seconds of audio), OpenBLAS:
 The built-in fallback BLAS (`COHERE_BLAS=fallback`) gives identical transcripts and is close in speed with 8 threads (1.16 s for jfk.wav).
 One run in the session was about 6 times slower than normal. Repeated benchmarks showed that this came from other load on the machine at the time, not from the package.
 
-Unit tests (`inst/tinytest/test_predict.R`, the model part only `at_home()`): 44 tests, all passed.
+Unit tests: `inst/tinytest/test_predict.R` (Nano model, 81 tests) and `inst/tinytest/test_predict_2b.R` (2B model, 20 tests), all passed.
+They download the models, so they only run at home or on CI (`TINYTEST_CI=yes`); without the models only the tests which need no model run.
 
-`R CMD check --as-cran --no-manual` (with `TRANSCRIBE_MODEL_DIR` pointing to the downloaded model, so that all examples really run): 0 errors, 0 warnings, 2 NOTEs:
+`R CMD check --as-cran --no-manual` (with `TRANSCRIBE_MODEL_DIR` pointing to the downloaded models and `TINYTEST_CI=yes`, so that all examples
+and all unit tests really run, with both models): 0 errors, 0 warnings, 2 NOTEs:
 
-- the URL https://github.com/bnosac/audio.cohere gives a 404 (the GitHub repository did not exist yet)
-- the `predict.cohere` example takes about 10 seconds (it really transcribes audio)
+- CRAN incoming feasibility: it is a new submission, and when the check first ran the GitHub repository did not exist yet (404)
+- examples which take more than 5 seconds: `predict.cohere` (about 4 minutes on 2 threads, of which most is the 2B model) and `cohere`
+  (about 24 seconds, loading the models). They really transcribe audio.
+
+On GitHub Actions, the run of commit `41de96e` passed on all jobs: Windows, macOS, Ubuntu R-devel, release and oldrel, Ubuntu with the fallback BLAS
+and the CUDA build.
 
 ## What was not tested
 
-- Linux and macOS (Accelerate and Homebrew OpenBLAS paths in `configure`) were not tested in this session. The GitHub Actions workflow in `.github/workflows`
-  runs R CMD check on Windows, macOS and Linux once the repository is on GitHub.
-- The 2B model (4.29 GB) was not downloaded or run.
+- Linux and macOS were not tested on this machine. They are tested on GitHub Actions: R CMD check on Ubuntu (OpenBLAS and the fallback BLAS) and macOS
+  (Accelerate, Intel), and Apple Silicon (Accelerate) with the Nano model.
+- The CUDA backend was compiled and linked on GitHub Actions and `gpu.cu` was compiled locally with nvcc for an RTX 4090, but no transcription
+  on an NVIDIA GPU was run through R: CI runners have no GPU, and installing R and nvcc in WSL (which has the GPU) was blocked by the permission
+  check of the session.
+- The Homebrew OpenBLAS path of `configure` on macOS was not tested (Accelerate is found first).
 - Transcription can not be interrupted from R once it has started (cohere-asr has no cancel hook).
 
 ## Package layout
@@ -207,8 +235,8 @@ src/blas-accelerate/ cblas.h wrapper for Apple Accelerate
 src/rcpp_cohere.cpp  the Rcpp glue
 src/cohere_info.c    build info (BLAS, OpenMP)
 inst/models/models.csv      pinned model files (from upstream models.json)
-inst/samples/        jfk.wav, fleurs-nl.wav (PCM16)
-inst/tinytest/       unit tests
-tools/               models.json and the script which makes models.csv
-dev/                 (not in the package build) the downloaded Nano model
+inst/samples/        jfk.wav, fleurs-nl.wav, fleurs-fr.wav (PCM16)
+inst/tinytest/       unit tests: test_predict.R (Nano) and test_predict_2b.R (2B)
+tools/               models.json, the script which makes models.csv, the logo (svg and png)
+dev/                 (not in the package build) the downloaded Nano and 2B models
 ```

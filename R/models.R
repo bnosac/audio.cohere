@@ -89,6 +89,11 @@ cohere_file_ok <- function(path, size, hash, check_hash = FALSE){
 #'
 #' ## the files are not downloaded again if they already exist
 #' path <- cohere_download_model("nano")
+#'
+#' ## The larger Cohere Transcribe 2 model (4.29GB)
+#' path <- cohere_download_model("2b")
+#' path
+#' list.files(path$path, recursive = TRUE)
 cohere_download_model <- function(x = c("nano", "2b"),
                                   model_dir = Sys.getenv("TRANSCRIBE_MODEL_DIR", unset = getwd()),
                                   overwrite = FALSE,
