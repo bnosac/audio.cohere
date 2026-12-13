@@ -23,7 +23,10 @@ jobs:
       matrix:
         config:
           - {os: windows-latest, r: 'release', blas: 'auto'}
-          ## macOS is checked in the macOS-intel and macOS-arm64 jobs below
+          ## Apple Silicon runners have 7GB of memory: too little for the Cohere Transcribe 2 model (about 9GB) of the
+          ## examples and of the 2B tests. models 'nano': R CMD check without the examples and without the tests which
+          ## need a model, followed by the unit tests of the Nano model. The full check on macOS is the macOS-intel job below
+          - {os: macos-latest,   r: 'release', blas: 'Accelerate', models: 'nano'}
           - {os: ubuntu-latest,  r: 'devel',   blas: 'auto', http-user-agent: 'release'}
           - {os: ubuntu-latest,  r: 'release', blas: 'auto'}
           - {os: ubuntu-latest,  r: 'release', blas: 'fallback'}
@@ -32,7 +35,7 @@ jobs:
     env:
       R_REMOTES_NO_ERRORS_FROM_WARNINGS: true
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      TINYTEST_CI: "yes"
+      TINYTEST_CI: ${{ matrix.config.models != 'nano' && 'yes' || '' }}
       COHERE_BLAS: ${{ matrix.config.blas == 'fallback' && 'fallback' || '' }}
       TRANSCRIBE_MODEL_DIR: ${{ github.workspace }}/../models
     steps:
@@ -46,7 +49,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/../models
-          key: cohere-transcribe-2.0-nano-5c711e69-2b-48365bd7
+          key: cohere-transcribe-2.0-nano-5c711e69${{ matrix.config.models != 'nano' && '-2b-48365bd7' || '' }}
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -58,18 +61,25 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::rcmdcheck
+          extra-packages: any::rcmdcheck, any::tinytest
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2
         with:
-          args: 'c("--no-manual", "--as-cran")'
+          args: ${{ matrix.config.models == 'nano' && 'c("--no-manual", "--as-cran", "--no-examples")' || 'c("--no-manual", "--as-cran")' }}
           upload-snapshots: true
           error-on: '"error"'
 
+      - name: Transcribe English, Dutch and French with the Nano model and run the unit tests of the Nano model
+        if: matrix.config.models == 'nano'
+        run: |
+          R CMD INSTALL .
+          Rscript -e 'library(audio.cohere); print(cohere_backend()); stopifnot(cohere_backend()$blas == "Accelerate")'
+          Rscript -e 'library(tinytest); r <- run_test_file(system.file(package = "audio.cohere", "tinytest", "test_predict.R"), at_home = TRUE); print(r); stopifnot(all(as.logical(r)))'
+
   macOS-intel:
     ## Full R CMD check on macOS (Accelerate): the examples and tests use the Cohere Transcribe 2 model which needs
-    ## about 9GB of memory, macos-15-intel runners have 14GB (macos-latest arm64 runners have 7GB).
+    ## about 9GB of memory, macos-15-intel runners have 14GB (macos-latest arm64 runners have 7GB, see the matrix above).
     ## R is installed from CRAN without r-lib/actions/setup-r: on these runners setup-r always installs qpdf, checkbashisms
     ## and ghostscript with Homebrew, which fails. qpdf is only needed to check the size of PDF files (there are none),
     ## checkbashisms is downloaded from Debian devscripts.
@@ -117,46 +127,6 @@ jobs:
         run: |
           cat audio.cohere.Rcheck/00install.out || true
           cat audio.cohere.Rcheck/tests/tinytest.Rout* || true
-
-  macOS-arm64:
-    ## Apple Silicon runners have 7GB of memory: too little for the 2B model of the examples,
-    ## R CMD check without the examples, then install the package (Accelerate) and transcribe with the Nano model
-    runs-on: macos-latest
-    name: macos-latest arm64 (release, Accelerate, Nano model)
-    env:
-      TRANSCRIBE_MODEL_DIR: ${{ github.workspace }}/../models
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Cache the Cohere Transcribe 2 Nano model
-        uses: actions/cache@v5
-        with:
-          path: ${{ github.workspace }}/../models
-          key: cohere-transcribe-2.0-nano-5c711e69
-
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          r-version: release
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: any::tinytest, any::rcmdcheck
-          needs: check
-
-      - name: R CMD check without the examples (they load the 2B model), with the unit tests which need no model (BLAS)
-        uses: r-lib/actions/check-r-package@v2
-        with:
-          args: 'c("--no-manual", "--as-cran", "--no-examples")'
-          error-on: '"error"'
-
-      - name: Install the package
-        run: R CMD INSTALL .
-
-      - name: Transcribe English, Dutch and French with the Nano model and run the unit tests of the Nano model
-        run: |
-          Rscript -e 'library(audio.cohere); print(cohere_backend()); stopifnot(cohere_backend()$blas == "Accelerate")'
-          Rscript -e 'library(tinytest); r <- run_test_file(system.file(package = "audio.cohere", "tinytest", "test_predict.R"), at_home = TRUE); print(r); stopifnot(all(as.logical(r)))'
 
   Metal:
     ## Apple Silicon: the Metal backend of cohere-asr on the GPU, compared with the CPU (Accelerate) on the same runner

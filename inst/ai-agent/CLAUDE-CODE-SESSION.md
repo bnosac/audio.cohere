@@ -123,7 +123,8 @@ Everything which adapts cohere-asr to R lives in separate files, see the core de
   `nvidia/cuda` devel container filled the disk of the runner. Solved with an `ubuntu-24.04` runner, some disk space freed, and only
   `cuda-nvcc-12-8`, `cuda-cudart-dev-12-8` and `libcublas-dev-12-8` installed from the NVIDIA apt repository.
 - **Memory of the 2B model:** it needs about 8GB once loaded, the `macos-latest` (arm64) runners have 7GB. R CMD check on macOS runs on
-  `macos-15-intel` (14GB). A separate `macos-latest` arm64 job installs the package with Accelerate and runs the unit tests of the Nano model.
+  `macos-15-intel` (14GB). `macos-latest` (arm64, Accelerate) is in the R-CMD-check matrix with `models: 'nano'`: R CMD check without the
+  examples and without the tests which need a model, followed by the unit tests of the Nano model.
 - **Speed outlier:** one run was about 6 times slower than normal. Repeated benchmarks showed that this came from other load on the machine.
 
 ## Results (Windows 11, R 4.5.0, Rtools45, OpenBLAS from Rtools, OpenMP)
