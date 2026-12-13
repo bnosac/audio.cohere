@@ -64,7 +64,8 @@ trans
 
 ```
 Cohere transcription of 11.0 seconds of audio (took 0.90 seconds)
-And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
+And so, my fellow Americans, ask not what your country can do for you, ask what
+you can do for your country.
 ```
 
 The result is a list. `trans$text` holds the transcript; `trans$duration`, `trans$stats` and `trans$timing` say how long the audio is and how long transcribing it took.
@@ -97,8 +98,9 @@ trans
 
 ```
 Cohere transcription of 14.6 seconds of audio (took 1.25 seconds)
-De eerste kerstboezenfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor
-hemzelf en andere aristocraten aan het keizerlijke hof.
+De eerste kerstboezenfeesten van Japan werden georganiseerd door de keizer en
+waren alleen bedoeld voor hemzelf en andere aristocraten aan het keizerlijke
+hof.
 ```
 
 And a French sample
@@ -111,8 +113,8 @@ trans
 
 ```
 Cohere transcription of 10.2 seconds of audio (took 1.50 seconds)
-L'accident a eu lieu en terrain montagneux, et il semblerait que cela ait été causé par un incendie
-malveillant.
+L'accident a eu lieu en terrain montagneux, et il semblerait que cela ait été
+causé par un incendie malveillant.
 ```
 
 With `language = "auto"` the language is detected for each chunk of audio, so a recording with Dutch followed by French gives
@@ -126,9 +128,10 @@ trans$text
 ```
 
 ```
-De eerste kerstboebloesemfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor
-hemzelf en andere aristocraten aan het keizerlijke hof. L'accident a eu lieu en terrain montagneux, et il
-semblerait que cela ait été causé par un incendie malveillant.
+De eerste kerstboebloesemfeesten van Japan werden georganiseerd door de keizer
+en waren alleen bedoeld voor hemzelf en andere aristocraten aan het keizerlijke
+hof. L'accident a eu lieu en terrain montagneux, et il semblerait que cela ait
+été causé par un incendie malveillant.
 ```
 
 The larger `2b` model is slower but somewhat more accurate (about 8GB of memory, on 8 threads about 1.25 times real time on a laptop CPU)
@@ -142,8 +145,9 @@ trans
 
 ```
 Cohere transcription of 14.6 seconds of audio (took 18.48 seconds)
-De eerste kerstbloesemfeesten van Japan werden georganiseerd door de keizer en waren alleen bedoeld voor
-hemzelf en andere aristocraten aan het keizerlijke hof.
+De eerste kerstbloesemfeesten van Japan werden georganiseerd door de keizer en
+waren alleen bedoeld voor hemzelf en andere aristocraten aan het keizerlijke
+hof.
 ```
 
 ## Transcribing a longer recording
@@ -152,7 +156,8 @@ Transcribe 5 minutes of English audio (from https://github.com/jwijffels/example
 
 ```r
 library(audio.cohere)
-download.file("https://github.com/jwijffels/example/raw/main/example.wav", "example.wav", mode = "wb")
+download.file("https://github.com/jwijffels/example/raw/main/example.wav",
+              destfile = "example.wav", mode = "wb")
 model <- cohere("nano", threads = 8)
 trans <- predict(model, newdata = "example.wav", language = "en")
 trans
@@ -160,13 +165,15 @@ trans
 
 ```
 Cohere transcription of 300.2 seconds of audio (took 37.76 seconds)
-Look at the picture. See the skull, the part of bone removed, the Master Race Frankenstein radio controls,
-the Brain Thoughts Broadcasting Radio, the Eyesight Television, the Frankenstein Earphone Radio,
-the Threshold Brainwash Radio, the latest new skull reforming to contain all Frankenstein controls,
-even in thin skulls of white pedigree males. Visible Frankenstein controls, the synthetic nerve radio
-directional antenna loop. Make copies for yourself. There is no escape from this worst gangster police state
-using all of the deadly gangster Frankenstein controls. In 1965, CIA gangster police beat me bloody,
-dragged me in chains from Kennedy, New York Airport. ...
+Look at the picture. See the skull, the part of bone removed, the Master Race
+Frankenstein radio controls, the Brain Thoughts Broadcasting Radio, the Eyesight
+Television, the Frankenstein Earphone Radio, the Threshold Brainwash Radio, the
+latest new skull reforming to contain all Frankenstein controls, even in thin
+skulls of white pedigree males. Visible Frankenstein controls, the synthetic
+nerve radio directional antenna loop. Make copies for yourself. There is no
+escape from this worst gangster police state using all of the deadly gangster
+Frankenstein controls. In 1965, CIA gangster police beat me bloody, dragged me
+in chains from Kennedy, New York Airport. ...
 ```
 
 ```r
