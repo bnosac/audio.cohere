@@ -7,8 +7,8 @@
 \method{predict}{cohere}(
   object,
   newdata,
-  language = c("auto", "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl",
-    "pl", "pt", "vi", "zh"),
+  language = c("auto", "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl",
+    "pt", "vi", "zh"),
   mode = c("verbatim", "clean"),
   timestamps = FALSE,
   segment_seconds = 35,
