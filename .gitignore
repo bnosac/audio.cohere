@@ -1,0 +1,16 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+src/*.o
+src/*.so
+src/*.dll
+src/cohere-asr/*.o
+src/blas-fallback/*.o
+src/r-cran-compatibility/*.o
+src/Makevars
+src/cohere-config.h
+dev/
+cohere-transcribe-2.0*/
+*.Rcheck/
+*.tar.gz

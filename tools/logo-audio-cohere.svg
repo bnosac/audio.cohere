@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 210" width="700" height="420">
+  <!-- audio.cohere logo: audio goes through Cohere Transcribe and comes out as text in R,
+       in many languages (EN, NL, FR, ...) and with word timestamps -->
+  <!-- sound wave -->
+  <g fill="#2f6fb5">
+    <rect x="6"  y="93"  width="6" height="24"  rx="3"/>
+    <rect x="16" y="79"  width="6" height="52"  rx="3"/>
+    <rect x="26" y="61"  width="6" height="88"  rx="3"/>
+    <rect x="36" y="45"  width="6" height="120" rx="3"/>
+    <rect x="46" y="33"  width="6" height="144" rx="3"/>
+    <rect x="56" y="49"  width="6" height="112" rx="3"/>
+    <rect x="66" y="67"  width="6" height="76"  rx="3"/>
+    <rect x="76" y="83"  width="6" height="44"  rx="3"/>
+  </g>
+  <!-- arrow from the audio to the transcript -->
+  <path d="M90 105 L120 105" stroke="#8b5cc4" stroke-width="5" stroke-linecap="round"/>
+  <path d="M115 97 L123 105 L115 113" fill="none" stroke="#8b5cc4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- the transcript in R -->
+  <rect x="134" y="36" width="120" height="164" rx="9" fill="#ffffff" stroke="#8b5cc4" stroke-width="5"/>
+  <g transform="translate(194 76)">
+    <ellipse cx="0" cy="0" rx="30" ry="20" fill="none" stroke="#8a8f99" stroke-width="7"/>
+    <text x="3" y="12" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="36" fill="#2f6fb5" text-anchor="middle">R</text>
+  </g>
+  <g stroke="#2f6fb5" stroke-width="5" stroke-linecap="round">
+    <line x1="150" y1="116" x2="238" y2="116"/>
+    <line x1="150" y1="132" x2="238" y2="132"/>
+    <line x1="150" y1="148" x2="214" y2="148"/>
+  </g>
+  <!-- word timestamps: a timeline with a tick for each word -->
+  <g stroke="#8b5cc4" stroke-width="3" stroke-linecap="round">
+    <line x1="150" y1="176" x2="238" y2="176"/>
+    <line x1="150" y1="169" x2="150" y2="183"/>
+    <line x1="168" y1="169" x2="168" y2="183"/>
+    <line x1="181" y1="169" x2="181" y2="183"/>
+    <line x1="205" y1="169" x2="205" y2="183"/>
+    <line x1="222" y1="169" x2="222" y2="183"/>
+    <line x1="238" y1="169" x2="238" y2="183"/>
+  </g>
+
+  <!-- languages -->
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="17" fill="#ffffff" text-anchor="middle">
+    <g>
+      <rect x="268" y="40" width="46" height="30" rx="8" fill="#e8833a"/>
+      <path d="M276 68 L270 80 L286 69 Z" fill="#e8833a"/>
+      <text x="291" y="61">EN</text>
+    </g>
+    <g>
+      <rect x="278" y="92" width="46" height="30" rx="8" fill="#3aa65b"/>
+      <path d="M286 120 L280 132 L296 121 Z" fill="#3aa65b"/>
+      <text x="301" y="113">NL</text>
+    </g>
+    <g>
+      <rect x="268" y="144" width="46" height="30" rx="8" fill="#d64550"/>
+      <path d="M276 172 L270 184 L286 173 Z" fill="#d64550"/>
+      <text x="291" y="165">FR</text>
+    </g>
+  </g>
+</svg>

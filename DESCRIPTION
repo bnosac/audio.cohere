@@ -1,0 +1,25 @@
+Package: audio.cohere
+Type: Package
+Title: Transcribe Audio Files using the 'Cohere Transcribe' Speech-to-Text Model
+Version: 0.1.0
+Maintainer: Jan Wijffels <jwijffels@bnosac.be>
+Authors@R: c(
+    person('Jan', 'Wijffels', role = c('aut', 'cre', 'cph'), email = 'jwijffels@bnosac.be', comment = "R wrapper"),
+    person('Salvatore', 'Sanfilippo', role = c('ctb', 'cph'), comment = "Files in src/cohere-asr"),
+    person('BNOSAC', role = 'cph', comment = "R wrapper"))
+Description: Offline Automatic Speech Recognition in 14 languages using the 'Cohere Transcribe 2' and 'Cohere Transcribe 2 Nano' models.
+    The package is an "Rcpp" wrapper around the C implementation provided at <https://github.com/antirez/cohere-asr.c>
+    which runs the models on the CPU directly from the original weights in 'safetensors' format, optionally with word timestamps.
+License: MIT + file LICENSE
+URL: https://github.com/bnosac/audio.cohere
+Encoding: UTF-8
+Depends:
+    R (>= 3.5.0)
+Imports:
+    Rcpp (>= 0.11.5),
+    utils
+Suggests:
+    tinytest
+LinkingTo: Rcpp
+SystemRequirements: OpenBLAS (optional, recommended for speed; on macOS the Accelerate framework is used)
+RoxygenNote: 7.3.2

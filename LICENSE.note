@@ -34,5 +34,8 @@ SOFTWARE.
 - inst/samples/fleurs-nl.wav: utterance 8386569914985284136 of the Dutch (nl_nl) dev split of the FLEURS dataset
   (https://huggingface.co/datasets/google/fleurs, Conneau et al. 2022, arXiv:2205.12446), CC-BY-4.0 License
 
+- inst/samples/fleurs-fr.wav: a French (fr_fr) utterance of the FLEURS dataset, as provided at https://github.com/handy-computer/transcribe.cpp/tree/main/samples
+  (https://huggingface.co/datasets/google/fleurs, Conneau et al. 2022, arXiv:2205.12446), CC-BY-4.0 License
+
 - The models which can be downloaded with cohere_download_model are not part of this package and have their own license,
   see the model cards at https://huggingface.co/CohereLabs/cohere-transcribe-2.0 and https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano

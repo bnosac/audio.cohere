@@ -1,0 +1,16 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.github$
+^\.vscode$
+^dev$
+^tools/models\.json$
+^tools/models-to-csv\.R$
+^tools/.*\.png$
+^tools/.*\.svg$
+^src/Makevars$
+^src/cohere-config\.h$
+\.o$
+\.so$
+\.dll$
+^\.gitattributes$
+^cohere-transcribe-2\.0.*$

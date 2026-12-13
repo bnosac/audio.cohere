@@ -1,0 +1,99 @@
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+name: R-CMD-check
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }}, BLAS ${{ matrix.config.blas }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: windows-latest, r: 'release', blas: 'auto'}
+          - {os: macos-latest,   r: 'release', blas: 'auto'}
+          - {os: ubuntu-latest,  r: 'devel',   blas: 'auto', http-user-agent: 'release'}
+          - {os: ubuntu-latest,  r: 'release', blas: 'auto'}
+          - {os: ubuntu-latest,  r: 'release', blas: 'fallback'}
+          - {os: ubuntu-latest,  r: 'oldrel',  blas: 'auto'}
+
+    env:
+      R_REMOTES_NO_ERRORS_FROM_WARNINGS: true
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      TINYTEST_CI: "yes"
+      COHERE_BLAS: ${{ matrix.config.blas == 'fallback' && 'fallback' || '' }}
+      TRANSCRIBE_MODEL_DIR: ${{ github.workspace }}/../models
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OpenBLAS (Linux)
+        if: runner.os == 'Linux' && matrix.config.blas != 'fallback'
+        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev pkg-config
+
+      - name: Cache the Cohere Transcribe 2 Nano model
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../models
+          key: cohere-transcribe-2.0-nano-5c711e69110b7a9759876fe2e1ad4d831ab7bdc8
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          http-user-agent: ${{ matrix.config.http-user-agent }}
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          args: 'c("--no-manual", "--as-cran")'
+          upload-snapshots: true
+          error-on: '"error"'
+
+  CUDA:
+    ## GitHub runners have no NVIDIA GPU: this checks that the CUDA backend compiles, links and loads
+    runs-on: ubuntu-latest
+    name: ubuntu-latest (release, CUDA build)
+    env:
+      COHERE_CUDA: 1
+      COHERE_CUDA_ARCH: all-major
+      CUDA_HOME: /usr/local/cuda
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: Jimver/cuda-toolkit@v0.2.24
+        with:
+          cuda: '12.8.0'
+          method: network
+          sub-packages: '["nvcc", "cudart-dev"]'
+          non-cuda-sub-packages: '["libcublas-dev"]'
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::tinytest
+          needs: check
+
+      - name: Install the package with the CUDA backend
+        run: R CMD INSTALL .
+
+      - name: Check the CUDA backend is used
+        run: |
+          Rscript -e 'library(audio.cohere); x <- cohere_backend(); print(x); stopifnot(grepl("CUDA", x$backend)); print(cohere_languages())'

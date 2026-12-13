@@ -1,0 +1,279 @@
+#!/bin/sh
+###############################################################################################
+## audio.cohere: writes src/Makevars from src/Makevars.in and src/cohere-config.h
+##
+## The CPU backend of cohere-asr (src/cohere-asr/cpu.c) does its matrix products with the CBLAS
+## interface: cblas_sgemm / cblas_sgemv (single precision). configure looks for a BLAS which provides these
+##  - macOS: Apple's Accelerate framework, next OpenBLAS
+##  - other platforms: OpenBLAS (pkg-config openblas, the OpenBLAS of Rtools on Windows, -lopenblas or -lopenblas with -I/usr/include/openblas)
+##  - if none is found: the portable matrix products of the package in src/blas-fallback
+## The loops of cohere-asr itself are parallelised with OpenMP if the compiler of R supports it.
+##
+## Environment variables which can be set before installing the package
+##  - COHERE_BLAS=openblas|accelerate|fallback : use this BLAS instead of looking for one
+##  - COHERE_BLAS_CFLAGS, COHERE_BLAS_LIBS     : compiler and linker flags of your own CBLAS (e.g. MKL, BLIS),
+##                                               it needs to provide cblas_sgemm, cblas_sgemv and openblas_set_num_threads
+##  - COHERE_CFLAGS                            : extra flags to compile cohere-asr, e.g. "-O3 -march=native"
+##  - COHERE_CUDA=1                            : use the CUDA backend of cohere-asr (src/cohere-asr/gpu.cu) on an NVIDIA GPU instead of the CPU, Linux only
+##                                               needs the CUDA toolkit (nvcc, cuBLAS), no BLAS is needed then
+##  - CUDA_HOME                                : the folder of the CUDA toolkit, defaults to the folder of nvcc on the PATH or /usr/local/cuda
+##  - COHERE_CUDA_ARCH                         : the GPU architecture passed to nvcc -arch, defaults to 'native' if nvidia-smi
+##                                               finds a GPU, otherwise 'all-major'. E.g. COHERE_CUDA_ARCH=sm_89
+###############################################################################################
+: ${R_HOME=`R RHOME`}
+if test -z "${R_HOME}"; then
+  echo "could not determine R_HOME"
+  exit 1
+fi
+CC=`"${R_HOME}/bin/R" CMD config CC`
+CFLAGS=`"${R_HOME}/bin/R" CMD config CFLAGS`
+CPPFLAGS=`"${R_HOME}/bin/R" CMD config CPPFLAGS`
+LDFLAGS=`"${R_HOME}/bin/R" CMD config LDFLAGS`
+## SHLIB_OPENMP_CFLAGS is not available in R CMD config, take it from Makeconf of R
+MAKE_CMD=`"${R_HOME}/bin/R" CMD config MAKE 2>/dev/null`
+if test -z "${MAKE_CMD}"; then MAKE_CMD=make; fi
+OPENMP_CFLAGS=`printf 'cohere_openmp:\n\t@echo $(SHLIB_OPENMP_CFLAGS)\n' | ${MAKE_CMD} -s -f "${R_HOME}/etc${R_ARCH}/Makeconf" -f - cohere_openmp 2>/dev/null`
+
+COHERE_OS=`uname -s`
+case "${COHERE_OS}" in
+  MINGW*|MSYS*|CYGWIN*|Windows*)
+    COHERE_OS="Windows"
+    PLATFORM_CFLAGS="-I./win-compat"
+    ;;
+  Darwin)
+    PLATFORM_CFLAGS="-D_DARWIN_C_SOURCE"
+    ;;
+  *)
+    PLATFORM_CFLAGS=""
+    ;;
+esac
+
+## Check if a program which uses the CBLAS functions of cohere-asr compiles and links
+## $1: compiler flags, $2: linker flags
+cohere_blas_works () {
+  cat > conftest_cohere.c <<EOF
+#include <cblas.h>
+int main(void) {
+    float a[4] = {1, 2, 3, 4}, b[4] = {1, 0, 0, 1}, c[4] = {0, 0, 0, 0};
+    openblas_set_num_threads(1);
+    cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasTrans, 2, 2, 2, 1, a, 2, b, 2, 0, c, 2);
+    cblas_sgemv(CblasRowMajor, CblasNoTrans, 2, 2, 1, a, 2, b, 1, 0, c, 1);
+    return c[0] == 1 ? 0 : 1;
+}
+EOF
+  if ${CC} ${CPPFLAGS} ${CFLAGS} ${OPENMP_CFLAGS} -D_POSIX_C_SOURCE=200809L $1 conftest_cohere.c -o conftest_cohere ${LDFLAGS} $2 ${OPENMP_CFLAGS} >/dev/null 2>&1; then
+    rm -f conftest_cohere.c conftest_cohere conftest_cohere.exe
+    return 0
+  fi
+  rm -f conftest_cohere.c conftest_cohere conftest_cohere.exe
+  return 1
+}
+
+BLAS_FOUND=""
+BLAS_CFLAGS=""
+BLAS_LIBS=""
+BLAS_OBJECTS=""
+
+###############################################################################################
+## CUDA backend (opt-in): compile src/cohere-asr/gpu.cu with nvcc instead of src/cohere-asr/cpu.c
+###############################################################################################
+cohere_is_on () {
+  case "$1" in
+    1|on|ON|On|true|TRUE|True|yes|YES|Yes) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+NVCC=""
+NVCC_FLAGS=""
+CUDA_LIBS=""
+if cohere_is_on "${COHERE_CUDA}"; then
+  if test "${COHERE_OS}" != "Linux"; then
+    echo "------------------------- ANTICONF ERROR ---------------------------"
+    echo "COHERE_CUDA is only supported on Linux (also in WSL)."
+    echo "On Windows, nvcc requires the MSVC compiler while R packages are compiled"
+    echo "with Rtools (MinGW). On macOS there is no CUDA."
+    echo "--------------------------------------------------------------------"
+    exit 1
+  fi
+  if test -z "${CUDA_HOME}"; then
+    if command -v nvcc >/dev/null 2>&1; then
+      CUDA_HOME=`dirname \`command -v nvcc\``
+      CUDA_HOME=`dirname "${CUDA_HOME}"`
+    else
+      CUDA_HOME=/usr/local/cuda
+    fi
+  fi
+  NVCC="${CUDA_HOME}/bin/nvcc"
+  if test ! -x "${NVCC}"; then
+    echo "------------------------- ANTICONF ERROR ---------------------------"
+    echo "COHERE_CUDA=1 but nvcc was not found at ${NVCC}"
+    echo "Install the CUDA toolkit or set CUDA_HOME to its folder."
+    echo "--------------------------------------------------------------------"
+    exit 1
+  fi
+  CUDA_LIB=""
+  for d in "${CUDA_HOME}/lib64" "${CUDA_HOME}/lib" "${CUDA_HOME}/targets/x86_64-linux/lib" "${CUDA_HOME}/targets/sbsa-linux/lib"; do
+    if test -z "${CUDA_LIB}" && test -e "${d}/libcublas.so"; then
+      CUDA_LIB="${d}"
+    fi
+  done
+  if test -z "${CUDA_LIB}"; then
+    echo "------------------------- ANTICONF ERROR ---------------------------"
+    echo "COHERE_CUDA=1 but libcublas.so was not found in ${CUDA_HOME}/lib64 or ${CUDA_HOME}/lib"
+    echo "--------------------------------------------------------------------"
+    exit 1
+  fi
+  if test -z "${COHERE_CUDA_ARCH}"; then
+    if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+      COHERE_CUDA_ARCH=native
+    else
+      COHERE_CUDA_ARCH=all-major
+    fi
+  fi
+  NVCC_FLAGS="-std=c++17 -O3 -arch=${COHERE_CUDA_ARCH} -Xcompiler -fPIC"
+  CUDA_LIBS="-L${CUDA_LIB} -Wl,-rpath,${CUDA_LIB} -lcublas -lcudart"
+  BLAS_FOUND="none, CUDA backend (cuBLAS)"
+  BLAS_OBJECTS=""
+fi
+
+## Your own CBLAS
+if test -n "${COHERE_BLAS_LIBS}"; then
+  if cohere_blas_works "${COHERE_BLAS_CFLAGS}" "${COHERE_BLAS_LIBS}"; then
+    BLAS_FOUND="custom CBLAS (COHERE_BLAS_CFLAGS/COHERE_BLAS_LIBS)"
+    BLAS_CFLAGS="${COHERE_BLAS_CFLAGS}"
+    BLAS_LIBS="${COHERE_BLAS_LIBS}"
+  else
+    echo "------------------------- ANTICONF ERROR ---------------------------"
+    echo "Could not compile a program with cblas_sgemm/cblas_sgemv/openblas_set_num_threads"
+    echo "  COHERE_BLAS_CFLAGS: ${COHERE_BLAS_CFLAGS}"
+    echo "  COHERE_BLAS_LIBS: ${COHERE_BLAS_LIBS}"
+    echo "--------------------------------------------------------------------"
+    exit 1
+  fi
+fi
+
+## Apple Accelerate
+cohere_try_accelerate () {
+  if test -z "${BLAS_FOUND}" && test "${COHERE_OS}" = "Darwin"; then
+    if cohere_blas_works "-Isrc/blas-accelerate -D_DARWIN_C_SOURCE" "-framework Accelerate"; then
+      BLAS_FOUND="Accelerate"
+      BLAS_CFLAGS="-I./blas-accelerate"
+      BLAS_LIBS="-framework Accelerate"
+    fi
+  fi
+}
+
+## OpenBLAS
+cohere_try_openblas () {
+  if test -z "${BLAS_FOUND}"; then
+    if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists openblas 2>/dev/null; then
+      PC_CFLAGS=`pkg-config --cflags openblas`
+      PC_LIBS=`pkg-config --libs openblas`
+      if cohere_blas_works "${PC_CFLAGS}" "${PC_LIBS}"; then
+        BLAS_FOUND="OpenBLAS (pkg-config)"
+        BLAS_CFLAGS="${PC_CFLAGS}"
+        BLAS_LIBS="${PC_LIBS}"
+      fi
+    fi
+  fi
+  if test -z "${BLAS_FOUND}" && test "${COHERE_OS}" = "Darwin" && command -v brew >/dev/null 2>&1; then
+    BREW_OPENBLAS=`brew --prefix openblas 2>/dev/null`
+    if test -n "${BREW_OPENBLAS}" && test -d "${BREW_OPENBLAS}"; then
+      if cohere_blas_works "-I${BREW_OPENBLAS}/include" "-L${BREW_OPENBLAS}/lib -lopenblas"; then
+        BLAS_FOUND="OpenBLAS (Homebrew)"
+        BLAS_CFLAGS="-I${BREW_OPENBLAS}/include"
+        BLAS_LIBS="-L${BREW_OPENBLAS}/lib -lopenblas"
+      fi
+    fi
+  fi
+  ## Windows: Rtools provides OpenBLAS in LOCAL_SOFT, its cblas.h is in include/openblas
+  LOCAL_SOFT=`"${R_HOME}/bin/R" CMD config LOCAL_SOFT 2>/dev/null`
+  if test -z "${BLAS_FOUND}" && test -n "${LOCAL_SOFT}" && test -d "${LOCAL_SOFT}/include/openblas"; then
+    if cohere_blas_works "-I${LOCAL_SOFT}/include/openblas" "-L${LOCAL_SOFT}/lib -lopenblas"; then
+      BLAS_FOUND="OpenBLAS (Rtools)"
+      BLAS_CFLAGS="-I${LOCAL_SOFT}/include/openblas"
+      BLAS_LIBS="-lopenblas"
+    fi
+  fi
+  for candidate in "|-lopenblas" "-I/usr/include/openblas|-lopenblas" "-I/usr/local/include/openblas|-L/usr/local/lib -lopenblas" "|-lopenblas -lgfortran -lquadmath"; do
+    if test -z "${BLAS_FOUND}"; then
+      C_CFLAGS=`echo "${candidate}" | cut -d '|' -f 1`
+      C_LIBS=`echo "${candidate}" | cut -d '|' -f 2`
+      if cohere_blas_works "${C_CFLAGS}" "${C_LIBS}"; then
+        BLAS_FOUND="OpenBLAS"
+        BLAS_CFLAGS="${C_CFLAGS}"
+        BLAS_LIBS="${C_LIBS}"
+      fi
+    fi
+  done
+}
+
+## Portable fallback, always works
+cohere_use_fallback () {
+  BLAS_FOUND="built-in fallback (src/blas-fallback)"
+  BLAS_CFLAGS="-I./blas-fallback"
+  BLAS_LIBS=""
+  BLAS_OBJECTS="blas-fallback/sgemm.o"
+}
+
+if test -n "${NVCC}"; then
+  BACKEND_OBJECTS="cohere-asr/gpu.o"
+  BACKEND_INFO="CUDA (nvcc: ${NVCC}, -arch=${COHERE_CUDA_ARCH})"
+else
+case "${COHERE_BLAS}" in
+  accelerate|Accelerate|ACCELERATE)
+    cohere_try_accelerate
+    ;;
+  openblas|OpenBLAS|OPENBLAS)
+    cohere_try_openblas
+    ;;
+  fallback|FALLBACK|Fallback|none|NONE|builtin)
+    cohere_use_fallback
+    ;;
+  *)
+    cohere_try_accelerate
+    cohere_try_openblas
+    ;;
+esac
+if test -z "${BLAS_FOUND}"; then
+  if test -n "${COHERE_BLAS}"; then
+    echo "audio.cohere: COHERE_BLAS=${COHERE_BLAS} was requested but could not be found, using the built-in fallback"
+  fi
+  cohere_use_fallback
+fi
+BACKEND_OBJECTS="cohere-asr/cpu.o ${BLAS_OBJECTS}"
+BACKEND_INFO="CPU"
+fi
+
+if test -n "${OPENMP_CFLAGS}"; then
+  OPENMP_INFO="yes (${OPENMP_CFLAGS})"
+else
+  OPENMP_INFO="no"
+fi
+echo "audio.cohere configuration"
+echo "  - platform: ${COHERE_OS}"
+echo "  - C compiler: ${CC}"
+echo "  - backend: ${BACKEND_INFO}"
+echo "  - OpenMP: ${OPENMP_INFO}"
+echo "  - BLAS: ${BLAS_FOUND}"
+echo "  - BLAS compiler flags: ${BLAS_CFLAGS}"
+echo "  - BLAS linker flags: ${BLAS_LIBS}"
+echo "  - extra flags (COHERE_CFLAGS): ${COHERE_CFLAGS}"
+
+## Objects of an earlier build may have been compiled against another BLAS: always rebuild
+rm -f src/*.o src/*.so src/cohere-asr/*.o src/blas-fallback/*.o src/r-cran-compatibility/*.o
+sed -e "s|@PLATFORM_CFLAGS@|${PLATFORM_CFLAGS}|" \
+    -e "s|@OPENMP_CFLAGS@|${OPENMP_CFLAGS}|" \
+    -e "s|@BLAS_CFLAGS@|${BLAS_CFLAGS}|" \
+    -e "s|@BLAS_LIBS@|${BLAS_LIBS}|" \
+    -e "s|@BACKEND_OBJECTS@|${BACKEND_OBJECTS}|" \
+    -e "s|@NVCC@|${NVCC}|" \
+    -e "s|@NVCC_FLAGS@|${NVCC_FLAGS}|" \
+    -e "s|@CUDA_LIBS@|${CUDA_LIBS}|" \
+    -e "s|@COHERE_CFLAGS@|${COHERE_CFLAGS}|" \
+    src/Makevars.in > src/Makevars
+cat > src/cohere-config.h <<EOF
+/* Generated by configure */
+#define R_COHERE_BLAS "${BLAS_FOUND}"
+EOF
+exit 0
