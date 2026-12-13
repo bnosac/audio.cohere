@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 210" width="700" height="420">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 210" width="740" height="420">
   <!-- audio.cohere logo: audio goes through Cohere Transcribe and comes out as text in R,
-       in many languages (EN, NL, FR, ...) and with word timestamps -->
+       in the 14 languages it supports and with word timestamps -->
   <!-- sound wave -->
   <g fill="#2f6fb5">
     <rect x="6"  y="93"  width="6" height="24"  rx="3"/>
@@ -38,22 +38,49 @@
     <line x1="238" y1="169" x2="238" y2="183"/>
   </g>
 
-  <!-- languages -->
-  <g font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="17" fill="#ffffff" text-anchor="middle">
-    <g>
-      <rect x="268" y="40" width="46" height="30" rx="8" fill="#e8833a"/>
-      <path d="M276 68 L270 80 L286 69 Z" fill="#e8833a"/>
-      <text x="291" y="61">EN</text>
-    </g>
-    <g>
-      <rect x="278" y="92" width="46" height="30" rx="8" fill="#3aa65b"/>
-      <path d="M286 120 L280 132 L296 121 Z" fill="#3aa65b"/>
-      <text x="301" y="113">NL</text>
-    </g>
-    <g>
-      <rect x="268" y="144" width="46" height="30" rx="8" fill="#d64550"/>
-      <path d="M276 172 L270 184 L286 173 Z" fill="#d64550"/>
-      <text x="291" y="165">FR</text>
-    </g>
+  <!-- the 14 languages of Cohere Transcribe 2 -->
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="14" fill="#ffffff" text-anchor="middle">
+    <rect x="270" y="12" width="38" height="21" rx="6" fill="#e8833a"/>
+    <path d="M276 31 L272 39 L284 32 Z" fill="#e8833a"/>
+    <text x="289" y="27.5">EN</text>
+    <rect x="316" y="12" width="38" height="21" rx="6" fill="#3aa65b"/>
+    <path d="M322 31 L318 39 L330 32 Z" fill="#3aa65b"/>
+    <text x="335" y="27.5">NL</text>
+    <rect x="276" y="39" width="38" height="21" rx="6" fill="#2f6fb5"/>
+    <path d="M282 58 L278 66 L290 59 Z" fill="#2f6fb5"/>
+    <text x="295" y="54.5">FR</text>
+    <rect x="322" y="39" width="38" height="21" rx="6" fill="#e0a800"/>
+    <path d="M328 58 L324 66 L336 59 Z" fill="#e0a800"/>
+    <text x="341" y="54.5">DE</text>
+    <rect x="270" y="66" width="38" height="21" rx="6" fill="#1f9e9e"/>
+    <path d="M276 85 L272 93 L284 86 Z" fill="#1f9e9e"/>
+    <text x="289" y="81.5">ES</text>
+    <rect x="316" y="66" width="38" height="21" rx="6" fill="#e8833a"/>
+    <path d="M322 85 L318 93 L330 86 Z" fill="#e8833a"/>
+    <text x="335" y="81.5">IT</text>
+    <rect x="276" y="93" width="38" height="21" rx="6" fill="#d64550"/>
+    <path d="M282 112 L278 120 L290 113 Z" fill="#d64550"/>
+    <text x="295" y="108.5">PT</text>
+    <rect x="322" y="93" width="38" height="21" rx="6" fill="#2f6fb5"/>
+    <path d="M328 112 L324 120 L336 113 Z" fill="#2f6fb5"/>
+    <text x="341" y="108.5">PL</text>
+    <rect x="270" y="120" width="38" height="21" rx="6" fill="#8b5cc4"/>
+    <path d="M276 139 L272 147 L284 140 Z" fill="#8b5cc4"/>
+    <text x="289" y="135.5">EL</text>
+    <rect x="316" y="120" width="38" height="21" rx="6" fill="#1f9e9e"/>
+    <path d="M322 139 L318 147 L330 140 Z" fill="#1f9e9e"/>
+    <text x="335" y="135.5">AR</text>
+    <rect x="276" y="147" width="38" height="21" rx="6" fill="#3aa65b"/>
+    <path d="M282 166 L278 174 L290 167 Z" fill="#3aa65b"/>
+    <text x="295" y="162.5">JA</text>
+    <rect x="322" y="147" width="38" height="21" rx="6" fill="#d64550"/>
+    <path d="M328 166 L324 174 L336 167 Z" fill="#d64550"/>
+    <text x="341" y="162.5">KO</text>
+    <rect x="270" y="174" width="38" height="21" rx="6" fill="#e0a800"/>
+    <path d="M276 193 L272 201 L284 194 Z" fill="#e0a800"/>
+    <text x="289" y="189.5">VI</text>
+    <rect x="316" y="174" width="38" height="21" rx="6" fill="#8b5cc4"/>
+    <path d="M322 193 L318 201 L330 194 Z" fill="#8b5cc4"/>
+    <text x="335" y="189.5">ZH</text>
   </g>
 </svg>

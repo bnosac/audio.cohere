@@ -131,8 +131,8 @@ These points were relevant to the R wrapper:
 
 ### 6. Logo, push, CI and the 2B model
 
-- **Logo:** `tools/logo-audio-cohere.svg` (sound wave, arrow, transcript card with the R logo, a word-timestamp timeline and EN/NL/FR
-  bubbles), rendered to `tools/logo-audio-cohere-x100.png` with magick. It is in the README, together with a note that the package is vibe-coded.
+- **Logo:** `tools/logo-audio-cohere.svg` (sound wave, arrow, transcript card with the R logo, a word-timestamp timeline and speech bubbles with the 14 languages: EN, NL, FR, DE, ES, IT, PT, PL, EL, AR, JA, KO, VI, ZH
+  on request extended from EN/NL/FR to all 14), rendered to `tools/logo-audio-cohere-x100.png` with magick. It is in the README, together with a note that the package is vibe-coded.
 - **Push and CI:** the package was committed and pushed to https://github.com/bnosac/audio.cohere (main). On the first CI run, R CMD check
   passed on Windows, macOS (arm64), Ubuntu R-devel, release and oldrel, and Ubuntu with the fallback BLAS. The CUDA job failed twice before it passed:
   - the `Jimver/cuda-toolkit` action had no packages for the Ubuntu version of `ubuntu-latest`
