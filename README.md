@@ -258,6 +258,23 @@ cohere_backend()
 ```
 
 With CUDA, chunks of long audio are decoded in parallel on the GPU and the `threads` argument is not used.
+
+Speed of CUDA versus the CPU, as measured by cohere-asr itself
+([BENCHMARKS.md](https://github.com/antirez/cohere-asr.c/blob/41d2e04e75ed663a369b477e06eda7d29012f14f/BENCHMARKS.md),
+the version included in this package). Speed is seconds of audio transcribed per second, on 28 recordings
+(977 seconds, 14 languages) with the model loaded.
+
+| Backend and hardware                         | 2B speed | Nano speed |
+|----------------------------------------------|---------:|-----------:|
+| CPU: OpenBLAS, AMD Ryzen AI Max+ 395, 8 threads | 16.4x   | 50.0x      |
+| GPU: CUDA, NVIDIA GB10                       | 94.6x    | 190.6x     |
+| **Speedup of CUDA over the CPU**             | **5.8x** | **3.8x**   |
+
+For a short 4-second recording with the 2B model: 327 ms on the CPU versus 52 ms with CUDA (6.3x faster).
+The CPU and the GPU are different machines, so the speedup on your hardware will differ.
+For comparison, the Nano model in this R package on a laptop CPU (8 threads, OpenBLAS) transcribes
+the 5 minutes of `example.wav` in 37.8 seconds (7.9x real time).
+These CUDA speedups were not yet measured with this R package.
 CUDA is not available on Windows: `nvcc` requires the MSVC compiler while R packages are compiled with Rtools (MinGW), use WSL instead.
 
 ## Related R packages
