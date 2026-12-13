@@ -37,12 +37,12 @@ Later requests during the session:
 
 cohere-asr (https://github.com/antirez/cohere-asr.c, MIT License, Salvatore Sanfilippo) is included in `src/cohere-asr` at commit
 `41d2e04e75ed663a369b477e06eda7d29012f14f` (Thu Dec 10 2026). **The raw upstream source files are not modified.**
-Each file in `src/cohere-asr` was compared with the file of that commit: all 13 are byte-identical (apart from line endings):
+Each file in `src/cohere-asr` was compared with the file of that commit: all 15 are byte-identical (apart from line endings):
 
 `cohere_asr.c`, `cohere_asr.h`, `timing.c`, `checkpoint.c`, `audio.c`, `cpu.c`, `gpu.cu`, `gpu_kernels.h`, `gpu_parallel.h`,
-`internal.h`, `backend.h`, `ops.h`, `LICENSE`.
+`internal.h`, `backend.h`, `ops.h`, `metal.m`, `shaders.metal`, `LICENSE`.
 
-Not included from upstream: the command line program (`main.c`), the Metal backend (`metal.m`, `shaders.metal`), the `Makefile`,
+Not included from upstream: the command line program (`main.c`), the `Makefile`,
 `download_model.py` and the tests. `models.json` is kept in `tools/` and converted to `inst/models/models.csv`.
 
 Everything which adapts cohere-asr to R lives in separate files, see the core decisions below.
@@ -209,7 +209,8 @@ Time of `predict` with the model loaded (`tools/benchmark.R`):
 
 - Linux and macOS were not tested on this machine, they are tested on GitHub Actions: R CMD check on Ubuntu (OpenBLAS and the fallback BLAS)
   and macOS (Accelerate, Intel), and Apple Silicon (Accelerate) with the Nano model.
-- Metal was not tested on a real Mac, only on the GitHub Actions macOS arm64 runners (virtual machines).
+- Metal was not tested on a real Mac. The CI job on the GitHub Actions macOS arm64 runners is in place, but the macOS jobs were not
+  started by GitHub (spending limit of the account), so the Metal build and its speed versus Accelerate are not measured yet.
 - The Homebrew OpenBLAS path of `configure` on macOS was not tested (Accelerate is found first).
 - Transcription can not be interrupted from R once it has started (cohere-asr has no cancel hook).
 
