@@ -65,31 +65,22 @@ jobs:
 
   CUDA:
     ## GitHub runners have no NVIDIA GPU: this checks that the CUDA backend compiles, links and loads
+    ## in the official NVIDIA CUDA development container (nvcc, cudart, cuBLAS)
     runs-on: ubuntu-latest
-    name: ubuntu-latest (release, CUDA build)
+    name: ubuntu 24.04 (CUDA 12.8 build)
+    container: nvidia/cuda:12.8.1-devel-ubuntu24.04
     env:
       COHERE_CUDA: 1
       COHERE_CUDA_ARCH: all-major
       CUDA_HOME: /usr/local/cuda
+      DEBIAN_FRONTEND: noninteractive
     steps:
       - uses: actions/checkout@v4
 
-      - uses: Jimver/cuda-toolkit@v0.2.24
-        with:
-          cuda: '12.8.0'
-          method: network
-          sub-packages: '["nvcc", "cudart-dev"]'
-          non-cuda-sub-packages: '["libcublas-dev"]'
-
-      - uses: r-lib/actions/setup-r@v2
-        with:
-          r-version: release
-          use-public-rspm: true
-
-      - uses: r-lib/actions/setup-r-dependencies@v2
-        with:
-          extra-packages: any::tinytest
-          needs: check
+      - name: Install R
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends r-base-dev r-cran-rcpp r-cran-tinytest
 
       - name: Install the package with the CUDA backend
         run: R CMD INSTALL .
