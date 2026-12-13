@@ -19,6 +19,7 @@
 ##  - CUDA_HOME                                : the folder of the CUDA toolkit, defaults to the folder of nvcc on the PATH or /usr/local/cuda
 ##  - COHERE_CUDA_ARCH                         : the GPU architecture passed to nvcc -arch, defaults to 'native' if nvidia-smi
 ##                                               finds a GPU, otherwise 'all-major'. E.g. COHERE_CUDA_ARCH=sm_89
+##  - COHERE_NVCC_CCBIN                        : the host compiler of nvcc, defaults to the C++ compiler of R
 ##  - COHERE_METAL=1                           : use the Metal backend of cohere-asr (src/cohere-asr/metal.m) on the GPU of a Mac instead of the CPU,
 ##                                               macOS only, the shaders are compiled when the model is loaded (no Xcode shader tools needed)
 ###############################################################################################
@@ -132,7 +133,15 @@ if cohere_is_on "${COHERE_CUDA}"; then
       COHERE_CUDA_ARCH=all-major
     fi
   fi
+  ## nvcc uses the C++ compiler of R as host compiler (the default g++ on the PATH can be newer than this CUDA version supports)
+  if test -z "${COHERE_NVCC_CCBIN}"; then
+    COHERE_NVCC_CCBIN=`"${R_HOME}/bin/R" CMD config CXX | awk '{print $1}'`
+    COHERE_NVCC_CCBIN=`command -v "${COHERE_NVCC_CCBIN}" 2>/dev/null`
+  fi
   NVCC_FLAGS="-std=c++17 -O3 -arch=${COHERE_CUDA_ARCH} -Xcompiler -fPIC"
+  if test -n "${COHERE_NVCC_CCBIN}"; then
+    NVCC_FLAGS="${NVCC_FLAGS} -ccbin ${COHERE_NVCC_CCBIN}"
+  fi
   CUDA_LIBS="-L${CUDA_LIB} -Wl,-rpath,${CUDA_LIB} -lcublas -lcudart"
   BLAS_FOUND="none, CUDA backend (cuBLAS)"
   BLAS_OBJECTS=""

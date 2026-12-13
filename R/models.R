@@ -35,11 +35,12 @@ cohere_model_folder <- function(x){
 }
 
 cohere_sha256 <- function(path){
-    ## tools::sha256sum is available from R 4.5.0 onwards
-    sha256 <- get0("sha256sum", envir = asNamespace("tools"), mode = "function", inherits = FALSE)
-    if(is.null(sha256)){
+    ## tools::sha256sum is available from R 4.5.0 onwards: on older versions of R no SHA-256 check is done (NA)
+    ## getExportedValue instead of tools::sha256sum, such that R CMD check on older versions of R does not complain
+    if(getRversion() < "4.5.0"){
         return(NA_character_)
     }
+    sha256 <- getExportedValue("tools", "sha256sum")
     unname(sha256(path))
 }
 

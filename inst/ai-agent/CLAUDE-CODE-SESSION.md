@@ -21,6 +21,12 @@ Later requests during the session:
 - *make sure examples are run in R CMD check and tinytest for cohere nano as well as 2.0*
 - *add the transcription of https://github.com/jwijffels/example to the README* (5 minutes of English audio: 37.8 seconds with the Nano model on 8 threads),
   and *split README examples which need a scrollbar over several lines*
+- *measure the speed difference between CUDA and CPU based on the R package* and *add the Metal backend, with unit tests and
+  a speed measurement in CI*
+- *align the output of predict as close as possible to the output of predict in audio.whisper*
+- *only check the SHA-256 if R >= 4.5 and make sure it runs on older versions of R*
+- README: *short installation instructions with a collapsible section with the installation options, CUDA and Metal*,
+  *a sticker, inspired by the sticker of bnosac/wavesurfer*
 
 ## The upstream source code of cohere-asr is kept as is
 
@@ -37,6 +43,8 @@ Not included from upstream: the command line program (`main.c`), the Metal backe
 Everything which adapts cohere-asr to R lives in separate files, see the core decisions below.
 
 ## Core decisions
+
+(The list below was extended during the session: points 9 to 11.)
 
 1. **Follow audio.tstt.** Of the three related packages, audio.tstt is the closest: it also wraps a plain C library. Taken from it:
    the force-included `r-cran-compatibility` header, `configure`/`configure.win` writing `src/Makevars` from `src/Makevars.in`, `cleanup`,
@@ -78,6 +86,17 @@ Everything which adapts cohere-asr to R lives in separate files, see the core de
    and with Dutch and French audio. They contain no assertions and no `try()`. All checks and expected errors are in
    `inst/tinytest/test_predict.R` (Nano) and `inst/tinytest/test_predict_2b.R` (2B). The tests that need a model run at home and on CI
    (`TINYTEST_CI=yes`). The examples use the default `model_dir` and do not delete the models, so each model is downloaded only once.
+9. **Output as audio.whisper.** `predict` returns `n_segments`, `data` (segment, segment_offset, from, to, text), `tokens`
+   (the words with token_from/token_to, if `timestamps = TRUE`), `params` and `timing` as `predict` of audio.whisper, next to `text`
+   and `stats`. Each chunk of the audio is a segment. cohere-asr only returns the joined text, so the segments are found without changing
+   cohere-asr: on the CPU and with Metal the audio is given to `cohere_transcribe_stream` by a reader, which cohere-asr calls after each
+   chunk (this tells where each chunk ends, and the text emitted before belongs to that chunk). With CUDA, where long audio is decoded in
+   parallel, the chunks are computed as cohere-asr computes them (a copy of its `quiet_cut` in `src/rcpp_cohere.cpp`) and the text
+   of each chunk, emitted at once, is matched with them.
+10. **Metal as an opt-in on macOS.** `COHERE_METAL=1` compiles the upstream `metal.m` (unmodified) instead of `cpu.c`. configure writes
+   `src/cohere-asr/build/shaders.h` with the bytes of `ops.h`, `gpu_kernels.h` and `shaders.metal`, as the upstream Makefile does with `xxd`.
+11. **nvcc uses the C++ compiler of R as host compiler** (`-ccbin`, `COHERE_NVCC_CCBIN`): on Ubuntu 26.04 the default gcc 15 is newer
+   than CUDA 12.8 supports.
 8. **Samples:** `jfk.wav` (English), `fleurs-nl.wav` (Dutch) and `fleurs-fr.wav` (French, FLEURS, CC-BY-4.0, from the transcribe.cpp repository).
    cohere-asr reads only PCM16 WAV, so the Dutch sample, which was a float32 WAV, was converted to PCM16.
 
@@ -164,13 +183,24 @@ Unit tests: `test_predict.R` (Nano, 81 tests) and `test_predict_2b.R` (2B, 20 te
 The package is on https://github.com/bnosac/audio.cohere. On GitHub Actions the run of commit `41de96e` passed on all jobs:
 Windows, macOS, Ubuntu R-devel, release and oldrel, Ubuntu with the fallback BLAS and the CUDA build.
 
+## CUDA versus CPU, measured with the R package
+
+In WSL (Ubuntu 26.04) on the same laptop, with R 4.5, the CUDA 12.8 toolkit and OpenBLAS installed with micromamba: an NVIDIA GeForce
+RTX 4090 Laptop GPU versus OpenBLAS on 8 threads of an Intel Core i9-13900HX. All unit tests passed with CUDA (106 Nano, 20 2B).
+Time of `predict` with the model loaded (`tools/benchmark.R`):
+
+| Model | Audio       | CPU    | CUDA    | Speedup |
+|-------|-------------|-------:|--------:|--------:|
+| Nano  | 11 seconds  | 0.98 s | 0.047 s | 20.6x   |
+| Nano  | 5 minutes   | 19.5 s | 0.71 s  | 27.6x   |
+| 2B    | 11 seconds  | 1.86 s | 0.073 s | 25.5x   |
+| 2B    | 5 minutes   | 55.3 s | 1.19 s  | 46.5x   |
+
 ## What was not tested
 
 - Linux and macOS were not tested on this machine, they are tested on GitHub Actions: R CMD check on Ubuntu (OpenBLAS and the fallback BLAS)
   and macOS (Accelerate, Intel), and Apple Silicon (Accelerate) with the Nano model.
-- The CUDA backend was compiled and linked on GitHub Actions and `gpu.cu` was compiled locally with nvcc 12.8 for an RTX 4090,
-  but no transcription on an NVIDIA GPU was run through R: CI runners have no GPU, and installing R and nvcc in WSL (which has the GPU)
-  was blocked by the permission check of the session.
+- Metal was not tested on a real Mac, only on the GitHub Actions macOS arm64 runners (virtual machines).
 - The Homebrew OpenBLAS path of `configure` on macOS was not tested (Accelerate is found first).
 - Transcription can not be interrupted from R once it has started (cohere-asr has no cancel hook).
 
