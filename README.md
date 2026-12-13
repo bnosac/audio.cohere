@@ -246,6 +246,7 @@ Cohere transcription of 14.6 seconds of audio (took 18.50 seconds)
   aristocraten aan het keizerlijke hof.
 ```
 <details>
+<summary><b>More options</b></summary>
 
 ## Transcribing a longer recording
 
@@ -314,9 +315,6 @@ $segments
 [1] 10
 ```
 
-</details>
-
-
 ## More options
 
 ```r
@@ -339,6 +337,8 @@ trans <- predict(model, newdata = "example.wav", segment_seconds = 20, search_se
 samples <- cohere_read_wav("example.wav")
 trans   <- predict(model, newdata = samples)
 ```
+
+</details>
 
 ## Audio format
 
