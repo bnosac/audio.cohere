@@ -164,7 +164,7 @@ The 2B model transcribes the same samples correctly, slightly more accurately (`
 
 Other checks:
 
-- A 44.1 kHz stereo version of `jfk.wav` gives the same text (resampling, channel averaging). `language = "English"` works as well as `"en"`.
+- A 44.1 kHz stereo version of `jfk.wav` gives the same text (resampling, channel averaging). The `language` argument only takes `'auto'` or a 2-letter code (`match.arg`), not the name of the language.
 - A 62-second file (English, Dutch, English, Dutch, English) and a recording with Dutch followed by French: the language is detected per chunk,
   and the word timestamps continue across chunks.
 - A numeric vector from `cohere_read_wav()` gives exactly the same transcript as the file. Silence gives an empty text.

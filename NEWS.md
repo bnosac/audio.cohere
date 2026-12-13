@@ -2,6 +2,7 @@
 
 - predict.cohere returns its output structured as in R package audio.whisper: n_segments, data (segment, segment_offset, from, to, text), tokens (the words with token_from/token_to), params, timing, next to text and stats. Each chunk of the audio is a segment.
 - The Metal backend of cohere-asr can be used on macOS with COHERE_METAL=1
+- The language argument of predict.cohere uses match.arg: 'auto' (the default) or one of the 14 language codes, language names are no longer accepted
 
 - Initial version based on cohere-asr commit 41d2e04e75ed663a369b477e06eda7d29012f14f (Thu Dec 10 2026), the CPU backend
   - the upstream sources in src/cohere-asr are kept as is: src/r-cran-compatibility/r-cran-compatibility.h is force-included in these C files

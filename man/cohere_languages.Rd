@@ -11,7 +11,7 @@ a data.frame with columns code (2-letter ISO code) and language (the English nam
 }
 \description{
 The 14 languages which Cohere Transcribe 2 supports.
-Pass the code or the name of the language to the \code{language} argument of \code{\link{predict.cohere}}, or 'auto' to detect the language.
+Pass the code of the language to the \code{language} argument of \code{\link{predict.cohere}}, or 'auto' to detect the language.
 }
 \examples{
 x <- cohere_languages()

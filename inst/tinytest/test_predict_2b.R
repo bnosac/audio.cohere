@@ -42,7 +42,7 @@ expect_true(grepl("terrain montagneux", trans$text))
 expect_true(grepl("incendie malveillant", trans$text))
 expect_identical(trans$tokens$token[1], "L'accident")
 expect_true(max(secs(trans$tokens$token_to)) <= trans$params$audio_duration_seconds)
-trans <- predict(model, newdata = audio_fr, language = "French", mode = "clean")
+trans <- predict(model, newdata = audio_fr, language = "fr", mode = "clean")
 expect_true(grepl("terrain montagneux", trans$text))
 
 ## Errors

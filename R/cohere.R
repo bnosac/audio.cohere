@@ -99,7 +99,8 @@ print.cohere <- function(x, ...){
 #' @param object a \code{cohere} object as returned by \code{\link{cohere}}
 #' @param newdata either the path to a PCM16 WAV file (any sample rate, mono or more channels: the channels are averaged and the audio is resampled to 16 kHz)
 #' or a numeric vector with mono audio samples in the range [-1, 1] at a sample rate of 16 kHz
-#' @param language the language of the audio: 'auto' for automatic language detection, a 2-letter ISO code or the English name of the language.
+#' @param language the language of the audio: 'auto' for automatic language detection or the 2-letter ISO code of one of the languages
+#' 'ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi' or 'zh'.
 #' See \code{\link{cohere_languages}} for the list of languages. Defaults to 'auto'.
 #' @param mode either 'verbatim' (keeping fillers and repetitions) or 'clean' (removing disfluencies). Defaults to 'verbatim'.
 #' @param timestamps logical indicating to also return the start and end time of each word. Requires a model loaded with \code{cohere(..., timestamps = TRUE)}. Defaults to \code{FALSE}.
@@ -155,11 +156,10 @@ print.cohere <- function(x, ...){
 #' trans <- predict(model, newdata = numeric(16000))
 #' trans$text
 #'
-#' ## Transcribe Dutch audio, with the language code, the language name or detected automatically
+#' ## Transcribe Dutch audio, with the language code or detected automatically
 #' audio_nl <- system.file(package = "audio.cohere", "samples", "fleurs-nl.wav")
 #' trans <- predict(model, newdata = audio_nl, language = "nl")
 #' trans
-#' trans <- predict(model, newdata = audio_nl, language = "Dutch")
 #' trans <- predict(model, newdata = audio_nl, language = "auto")
 #' trans
 #'
@@ -175,7 +175,7 @@ print.cohere <- function(x, ...){
 #' trans
 #'
 #' ## French with word timestamps
-#' trans <- predict(model, newdata = audio_fr, language = "French", timestamps = TRUE)
+#' trans <- predict(model, newdata = audio_fr, language = "fr", timestamps = TRUE)
 #' head(trans$tokens, 10)
 #'
 #' ## Dutch followed by French in one recording: the language is detected per chunk
@@ -198,14 +198,18 @@ print.cohere <- function(x, ...){
 #' trans
 #' head(trans$tokens)
 #' rm(model); invisible(gc())
-predict.cohere <- function(object, newdata, language = "auto", mode = c("verbatim", "clean"), timestamps = FALSE,
+predict.cohere <- function(object, newdata,
+                           language = c("auto", "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"),
+                           mode = c("verbatim", "clean"), timestamps = FALSE,
                            segment_seconds = 35, search_seconds = 5, verbose = FALSE, ...){
     stopifnot(inherits(object, "cohere"))
     mode <- match.arg(mode)
-    stopifnot(is.character(language), length(language) == 1, !is.na(language))
-    stopifnot(is.logical(timestamps), length(timestamps) == 1, !is.na(timestamps))
-    stopifnot(is.numeric(segment_seconds), length(segment_seconds) == 1, segment_seconds >= 1, segment_seconds <= 35)
-    stopifnot(is.numeric(search_seconds), length(search_seconds) == 1, search_seconds >= 0, search_seconds <= 35)
+    language <- match.arg(language)
+    timestamps <- as.logical(timestamps)
+    segment_seconds <- as.numeric(segment_seconds)
+    search_seconds  <- as.numeric(search_seconds)
+    stopifnot(segment_seconds >= 1, segment_seconds <= 35)
+    stopifnot(search_seconds >= 0, search_seconds <= 35)
     if(timestamps && !object$info$timestamps){
         stop("Word timestamps require a model loaded with cohere(..., timestamps = TRUE)")
     }
@@ -296,7 +300,7 @@ print.cohere_transcription <- function(x, ...){
 
 #' @title Languages supported by Cohere Transcribe
 #' @description The 14 languages which Cohere Transcribe 2 supports.
-#' Pass the code or the name of the language to the \code{language} argument of \code{\link{predict.cohere}}, or 'auto' to detect the language.
+#' Pass the code of the language to the \code{language} argument of \code{\link{predict.cohere}}, or 'auto' to detect the language.
 #' @return a data.frame with columns code (2-letter ISO code) and language (the English name)
 #' @export
 #' @seealso \code{\link{predict.cohere}}

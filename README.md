@@ -316,10 +316,10 @@ $segments
 ## More options
 
 ```r
-## Give the language as a 2-letter ISO code or English name, or 'auto' to detect it
+## Give the language as a 2-letter ISO code, or 'auto' to detect it
 cohere_languages()
 trans <- predict(model, newdata = "example.wav", language = "auto")
-trans <- predict(model, newdata = "example.wav", language = "Dutch")
+trans <- predict(model, newdata = "example.wav", language = "en")
 
 ## mode = 'clean' leaves out fillers and repetitions, mode = 'verbatim' keeps them
 trans <- predict(model, newdata = "example.wav", language = "en", mode = "clean")

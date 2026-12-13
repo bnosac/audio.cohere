@@ -7,7 +7,8 @@
 \method{predict}{cohere}(
   object,
   newdata,
-  language = "auto",
+  language = c("auto", "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl",
+    "pl", "pt", "vi", "zh"),
   mode = c("verbatim", "clean"),
   timestamps = FALSE,
   segment_seconds = 35,
@@ -22,7 +23,8 @@
 \item{newdata}{either the path to a PCM16 WAV file (any sample rate, mono or more channels: the channels are averaged and the audio is resampled to 16 kHz)
 or a numeric vector with mono audio samples in the range [-1, 1] at a sample rate of 16 kHz}
 
-\item{language}{the language of the audio: 'auto' for automatic language detection, a 2-letter ISO code or the English name of the language.
+\item{language}{the language of the audio: 'auto' for automatic language detection or the 2-letter ISO code of one of the languages
+'ar', 'de', 'el', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt', 'vi' or 'zh'.
 See \code{\link{cohere_languages}} for the list of languages. Defaults to 'auto'.}
 
 \item{mode}{either 'verbatim' (keeping fillers and repetitions) or 'clean' (removing disfluencies). Defaults to 'verbatim'.}
@@ -93,11 +95,10 @@ trans_samples
 trans <- predict(model, newdata = numeric(16000))
 trans$text
 
-## Transcribe Dutch audio, with the language code, the language name or detected automatically
+## Transcribe Dutch audio, with the language code or detected automatically
 audio_nl <- system.file(package = "audio.cohere", "samples", "fleurs-nl.wav")
 trans <- predict(model, newdata = audio_nl, language = "nl")
 trans
-trans <- predict(model, newdata = audio_nl, language = "Dutch")
 trans <- predict(model, newdata = audio_nl, language = "auto")
 trans
 
@@ -113,7 +114,7 @@ trans <- predict(model, newdata = audio_fr, language = "auto", mode = "clean")
 trans
 
 ## French with word timestamps
-trans <- predict(model, newdata = audio_fr, language = "French", timestamps = TRUE)
+trans <- predict(model, newdata = audio_fr, language = "fr", timestamps = TRUE)
 head(trans$tokens, 10)
 
 ## Dutch followed by French in one recording: the language is detected per chunk
