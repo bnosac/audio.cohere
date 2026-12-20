@@ -20,6 +20,12 @@ This repository contains an R package which is an Rcpp wrapper around cohere-asr
 remotes::install_github("bnosac/audio.cohere")
 ```
 
+or install from the bnosac r-universe
+
+```r
+install.packages("audio.cohere", repos = c("https://bnosac.r-universe.dev", "https://cloud.r-project.org"))
+```
+
 > :rocket: **For faster transcriptions, read the installation options below.** How fast the package transcribes depends on how it was installed:
 > with OpenBLAS on the CPU, or on a GPU with CUDA (up to 47 times faster than the CPU) or Metal (about 4 times faster than the CPU).
 > Run `cohere_backend()` to see what your installation uses.
