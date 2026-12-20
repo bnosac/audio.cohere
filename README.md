@@ -53,7 +53,7 @@ remotes::install_github("bnosac/audio.cohere", force = TRUE)
 ### CUDA (NVIDIA GPU)
 
 On Linux (also in WSL) the CUDA backend of cohere-asr can be used instead of the CPU.
-This needs the CUDA toolkit (nvcc and cuBLAS). Set these environment variables before installing
+This needs the CUDA toolkit (nvcc and cuBLAS e.g. `sudo apt install -y cuda-toolkit-13-1`). Set these environment variables before installing
 
 - `COHERE_CUDA=1`: compile the CUDA backend
 - `CUDA_HOME` (or `CUDA_PATH`): the folder of the CUDA toolkit, defaults to the folder of `nvcc` on the PATH, otherwise `/usr/local/cuda`
