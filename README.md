@@ -17,12 +17,9 @@ This repository contains an R package which is an Rcpp wrapper around cohere-asr
 ## Installation
 
 ```r
+## from GitHub
 remotes::install_github("bnosac/audio.cohere")
-```
-
-or install from the bnosac r-universe
-
-```r
+## or from the bnosac r-universe
 install.packages("audio.cohere", repos = c("https://bnosac.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
